@@ -8,9 +8,9 @@ Open `index.html` in a browser. Choose **New game** to start with one house, one
 
 The draw pile and remaining-card count appear beside your hand. Your hand refills automatically after each play.
 
-Your exposed lives are shown as full pig cards opposite the house cards. Drag one onto a scored house to protect it from wolves; each scored house protects one pig.
+Your exposed lives are shown as full pig cards opposite the house cards. Drag one onto a built house to protect it from wolves; each built house protects one pig.
 
-Choose cards in your hand and drag a card onto a house to play it. You can also drop materials anywhere on the table to use the selected house; drop house and pig cards on the table to play them. Click cards and use the play button as an alternative. Select multiple cards of the same material to drag or play them together; the batch must fit in the house. A house scores when it has three matching materials: straw is worth 1 point, sticks 2, and bricks 4. Wolves go into your hand and must be played before any other card; each wolf removes one exposed pig, while pigs in scored houses are safe. The run ends when no pigs remain, or when the deck is empty after resolving wolves in your hand.
+Choose cards in your hand and drag a card onto a house to play it. You can also drop materials anywhere on the table to use the selected house; drop house and pig cards on the table to play them. Click cards and use the play button as an alternative. Select multiple cards of the same material to drag or play them together; the batch must fit in the house. A house scores when it has three matching materials: straw is worth 1 point, sticks 2, and bricks 4. Scoring permanently builds that house and shows its scored-house artwork with 1 straw, 2 stick, or 3 brick hitpoints. Hitpoints are displayed for now; no damage mechanic uses them yet. Wolves go into your hand and must be played before any other card; each wolf removes one exposed pig, while pigs in built houses are safe. The run ends when no pigs remain, or when the deck is empty after resolving wolves in your hand.
 
 ## Tests
 

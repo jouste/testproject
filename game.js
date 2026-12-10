@@ -3,6 +3,7 @@
 
   var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf"];
   var POINTS = { straw: 1, stick: 2, brick: 4 };
+  var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
   var CARD_NAMES = {
     house: "House",
@@ -14,11 +15,18 @@
   };
   var CARD_IMAGES = {
     house: "cards/pigs_card_house.png",
+    scoredHouse: "cards/pigs_card_house_scored.png",
     straw: "cards/pigs_card_straw.png",
     stick: "cards/pigs_card_stick.png",
     brick: "cards/pigs_card_brick.png",
     pig: "cards/pigs_card_pig.png",
     wolf: "cards/pigs_card_wolf.png"
+  };
+  var HITPOINT_IMAGES = {
+    straw: "cards/hitpoint_straw.png",
+    stick: "cards/hitpoint_stick.png",
+    brick: "cards/hitpoint_brick.png",
+    gone: "cards/hitpoint_gone.png"
   };
 
   function makeCard(type, id) {
@@ -92,7 +100,13 @@
   }
 
   function createHouse(id) {
-    return { id: id, slots: [], scoredCount: 0, protectedPigs: 0 };
+    return {
+      id: id,
+      slots: [],
+      builtMaterial: null,
+      hitPoints: [],
+      protectedPigs: 0
+    };
   }
 
   function finish(state, status, message) {
@@ -206,7 +220,7 @@
       }
       state.lastMessage = state.pigs > 0 ?
         "You played the wolf. It took one unprotected pig." :
-        "You played the wolf. Your pigs in scored houses are safe.";
+        "You played the wolf. Your pigs in built houses are safe.";
       refillHand(state);
       return { success: true, message: state.lastMessage };
     }
@@ -259,6 +273,9 @@
     house = findHouse(state, houseId);
     if (!house) {
       return { success: false, error: "Choose a house before playing materials." };
+    }
+    if (house.builtMaterial) {
+      return { success: false, error: "That house is already built." };
     }
 
     for (i = 0; i < cardIds.length; i += 1) {
@@ -319,10 +336,14 @@
       state.score += POINTS[cardType];
       state.discardCount += 3;
       house.slots = [];
-      house.scoredCount += 1;
+      house.builtMaterial = cardType;
+      house.hitPoints = [];
+      for (i = 0; i < HITPOINTS[cardType]; i += 1) {
+        house.hitPoints.push(true);
+      }
       message = MATERIAL_NAMES[cardType] + " house scored +" +
         POINTS[cardType] + " point" +
-        (POINTS[cardType] === 1 ? "" : "s") + ". The house is ready to build again.";
+        (POINTS[cardType] === 1 ? "" : "s") + " and was built.";
     } else {
       message = cards.length + " " + MATERIAL_NAMES[cardType] +
         " card" + (cards.length === 1 ? "" : "s") + " added to the house.";
@@ -345,8 +366,8 @@
     if (!house) {
       return { success: false, error: "Choose a house for the pig." };
     }
-    if (house.scoredCount === 0) {
-      return { success: false, error: "Only a scored house can protect a pig." };
+    if (!house.builtMaterial) {
+      return { success: false, error: "Only a built house can protect a pig." };
     }
     if (house.protectedPigs > 0) {
       return { success: false, error: "This house already protects a pig." };
@@ -357,7 +378,29 @@
 
     state.pigs -= 1;
     house.protectedPigs = 1;
-    state.lastMessage = "A pig is safe in this scored house.";
+    state.lastMessage = "A pig is safe in this built house.";
+    return { success: true, message: state.lastMessage };
+  }
+
+  function consumeHitpoint(state, houseId, hitpointIndex) {
+    var house;
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    house = findHouse(state, houseId);
+    if (!house || !house.builtMaterial) {
+      return { success: false, error: "Only a built house has hitpoints." };
+    }
+    if (typeof hitpointIndex !== "number" || hitpointIndex % 1 !== 0 ||
+        hitpointIndex < 0 || hitpointIndex >= house.hitPoints.length) {
+      return { success: false, error: "That hitpoint does not exist." };
+    }
+    if (!house.hitPoints[hitpointIndex]) {
+      return { success: false, error: "That hitpoint has already been used." };
+    }
+
+    house.hitPoints[hitpointIndex] = false;
+    state.lastMessage = "A " + MATERIAL_NAMES[house.builtMaterial] + " house hitpoint was used.";
     return { success: true, message: state.lastMessage };
   }
 
@@ -365,6 +408,9 @@
     cardImages: CARD_IMAGES,
     cardNames: CARD_NAMES,
     createDeck: createDeck,
+    consumeHitpoint: consumeHitpoint,
+    hitpointImages: HITPOINT_IMAGES,
+    hitpoints: HITPOINTS,
     playCard: playCard,
     playCards: playCards,
     protectPig: protectPig,

@@ -113,47 +113,80 @@
     var j;
     var house;
     var button;
+    var face;
     var image;
     var slots;
     var slot;
     var resourceImage;
+    var hitpoints;
+    var hitpointImage;
     var protectedPigImage;
     var stateText;
     var countText;
+    var hitpointsLeft;
     var isActive;
 
     board.textContent = "";
     for (i = 0; i < game.houses.length; i += 1) {
       house = game.houses[i];
+      hitpointsLeft = 0;
+      for (j = 0; j < house.hitPoints.length; j += 1) {
+        if (house.hitPoints[j]) {
+          hitpointsLeft += 1;
+        }
+      }
       isActive = house.id === activeHouseId;
       button = element("button", "house-target" + (isActive ? " is-active" : ""));
       button.type = "button";
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
       button.setAttribute("aria-label", "House " + (i + 1) + ", " +
-        house.slots.length + " of 3 " +
-        (house.slots.length > 0 ? materialName(house.slots[0]) + " materials" : "materials") +
+        (house.builtMaterial ?
+          materialName(house.builtMaterial) + " house, " + hitpointsLeft + " of " +
+            house.hitPoints.length + " hitpoints remaining" :
+          house.slots.length + " of 3 " +
+            (house.slots.length > 0 ? materialName(house.slots[0]) + " materials" : "materials")) +
         (house.protectedPigs > 0 ? ", protects a pig from wolves" : "") +
         (isActive ? ", selected" : ", select this house"));
       button.disabled = game.status !== "playing";
       button.setAttribute("data-house-id", house.id);
 
+      face = element("span", "house-face");
       image = element("img", "house-art");
-      image.src = PigsGame.cardImages.house;
+      image.src = house.builtMaterial ?
+        PigsGame.cardImages.scoredHouse : PigsGame.cardImages.house;
       image.alt = "";
-      button.appendChild(image);
+      face.appendChild(image);
 
-      slots = element("span", "house-slots");
-      for (j = 0; j < 3; j += 1) {
-        slot = element("span", "house-slot");
-        if (house.slots[j]) {
-          resourceImage = element("img", "slot-card");
-          resourceImage.src = PigsGame.cardImages[house.slots[j]];
-          resourceImage.alt = PigsGame.cardNames[house.slots[j]];
-          slot.appendChild(resourceImage);
+      if (house.builtMaterial) {
+        hitpoints = element("span", "house-hitpoints");
+        for (j = 0; j < house.hitPoints.length; j += 1) {
+          hitpointImage = element("img", "house-hitpoint");
+          hitpointImage.src = house.hitPoints[j] ?
+            PigsGame.hitpointImages[house.builtMaterial] :
+            PigsGame.hitpointImages.gone;
+          hitpointImage.alt = "";
+          hitpointImage.setAttribute("draggable", "false");
+          hitpointImage.setAttribute("title", house.hitPoints[j] ?
+            materialName(house.builtMaterial) + " hitpoint" :
+            "Used hitpoint");
+          hitpoints.appendChild(hitpointImage);
         }
-        slots.appendChild(slot);
+        face.appendChild(hitpoints);
+      } else {
+        slots = element("span", "house-slots");
+        for (j = 0; j < 3; j += 1) {
+          slot = element("span", "house-slot");
+          if (house.slots[j]) {
+            resourceImage = element("img", "slot-card");
+            resourceImage.src = PigsGame.cardImages[house.slots[j]];
+            resourceImage.alt = PigsGame.cardNames[house.slots[j]];
+            slot.appendChild(resourceImage);
+          }
+          slots.appendChild(slot);
+        }
+        face.appendChild(slots);
       }
-      button.appendChild(slots);
+      button.appendChild(face);
 
       if (house.protectedPigs > 0) {
         protectedPigImage = element("img", "protected-pig-card");
@@ -163,16 +196,20 @@
         button.appendChild(protectedPigImage);
       }
 
-      stateText = house.slots.length === 0 ?
-        "Ready for materials" :
-        house.slots.length + " of 3 " + materialName(house.slots[0]) + " cards";
+      stateText = house.builtMaterial ?
+        materialName(house.builtMaterial) + " · " +
+          hitpointsLeft + "/" + house.hitPoints.length + " HP" :
+        (house.slots.length === 0 ?
+          "Ready for materials" :
+          house.slots.length + " of 3 " + materialName(house.slots[0]) + " cards");
       if (house.protectedPigs > 0) {
         stateText += " · pig safe";
       }
       countText = "House " + (i + 1) + " · " + stateText;
       button.appendChild(element("span", "house-caption", countText));
-      if (house.scoredCount > 0) {
-        button.appendChild(element("span", "score-stamp", "Scored " + house.scoredCount + "×"));
+      if (house.builtMaterial) {
+        button.appendChild(element("span", "score-stamp",
+          "Built +" + PigsGame.points[house.builtMaterial]));
       }
       button.addEventListener("click", onHouseClick);
       board.appendChild(button);
@@ -193,7 +230,7 @@
       button.disabled = game.status !== "playing" || mustPlayWolf();
       button.setAttribute("aria-pressed", selectedPigIndex === i ? "true" : "false");
       button.setAttribute("aria-label", "Pig " + (i + 1) + " of " + game.pigs +
-        ". Select it, then choose a scored house to protect it.");
+        ". Select it, then choose a built house to protect it.");
       button.setAttribute("data-pig-index", String(i));
       button.setAttribute("draggable", "false");
 
@@ -210,7 +247,7 @@
       pigCards.setAttribute("aria-label", "Exposed pig cards. Play the wolf in your hand before protecting a pig.");
       pigCards.classList.add("is-disabled");
     } else {
-      pigCards.setAttribute("aria-label", "Exposed pig cards available to protect in a scored house.");
+      pigCards.setAttribute("aria-label", "Exposed pig cards available to protect in a built house.");
       pigCards.classList.remove("is-disabled");
     }
   }
@@ -440,7 +477,7 @@
     selectedPigIndex = selectedPigIndex === pigIndex ? null : pigIndex;
     game.lastMessage = selectedPigIndex === null ?
       "Pig selection cleared." :
-      "Pig selected. Choose a scored house to protect it.";
+      "Pig selected. Choose a built house to protect it.";
     render("pig", String(pigIndex));
   }
 
@@ -557,7 +594,10 @@
     var board = document.getElementById("houseBoard");
     var houseNode;
     var targetHouse;
+    var card;
+    var materialDrag;
     var i;
+    var j;
 
     for (i = 0; i < houses.length; i += 1) {
       houses[i].classList.remove("is-drop-ready");
@@ -573,15 +613,33 @@
         "data-house-id"
       );
       if (houseNode) {
+        targetHouse = null;
+        for (i = 0; i < game.houses.length; i += 1) {
+          if (game.houses[i].id === target.houseId) {
+            targetHouse = game.houses[i];
+            break;
+          }
+        }
         if (dragState && dragState.kind === "pig") {
-          for (i = 0; i < game.houses.length; i += 1) {
-            if (game.houses[i].id === target.houseId) {
-              targetHouse = game.houses[i];
-              break;
+          if (!targetHouse || !targetHouse.builtMaterial ||
+              targetHouse.protectedPigs > 0 || game.pigs === 0 || mustPlayWolf()) {
+            houseNode.classList.add("is-drop-invalid");
+            return;
+          }
+        } else if (dragState && dragState.kind === "hand") {
+          materialDrag = false;
+          for (i = 0; i < dragState.cardIds.length; i += 1) {
+            for (j = 0; j < game.hand.length; j += 1) {
+              if (game.hand[j].id === dragState.cardIds[i]) {
+                card = game.hand[j];
+                if (isResource(card.type)) {
+                  materialDrag = true;
+                }
+                break;
+              }
             }
           }
-          if (!targetHouse || targetHouse.scoredCount === 0 ||
-              targetHouse.protectedPigs > 0 || game.pigs === 0 || mustPlayWolf()) {
+          if (materialDrag && (!targetHouse || targetHouse.builtMaterial)) {
             houseNode.classList.add("is-drop-invalid");
             return;
           }
@@ -759,7 +817,7 @@
         selectedCardIds = cardIds.slice(0);
         game.lastMessage = "Drop cards onto a house or the table.";
       } else {
-        game.lastMessage = "Drop a pig onto a scored house to protect it.";
+        game.lastMessage = "Drop a pig onto a built house to protect it.";
       }
       render();
     }

@@ -47,7 +47,7 @@
               <p class="eyebrow">Build a better home</p>
               <h2 id="tableHeading">The table</h2>
             </div>
-            <p class="table-hint">Drop materials on a house. Drag an exposed pig onto a scored house to protect it.</p>
+            <p class="table-hint">Drop materials on an unfinished house. Drag an exposed pig onto a built house to protect it.</p>
           </div>
           <div class="table-layout">
             <div id="houseBoard" class="house-board" aria-label="Houses" aria-live="polite"></div>
@@ -111,11 +111,12 @@
         <ul>
           <li>Start with one house and one pig. Your hand refills to four after every play.</li>
           <li>Play a house card to add a place to build, or play a pig card to gain a life.</li>
-          <li>Put three matching materials on a house to score: straw is 1 point, sticks are 2, and bricks are 4.</li>
+          <li>Put three matching materials on a house to score: straw is 1 point, sticks are 2, and bricks are 4. The house is then permanently built and cannot take more materials.</li>
+          <li>Built houses show hitpoints: 1 for straw, 2 for sticks, or 3 for bricks. Hitpoints are visual for now; no damage mechanic uses them yet.</li>
           <li>You can select and play several matching material cards together, as long as they fit in the house.</li>
-          <li>Drag an exposed pig from the pig area onto a scored house to protect it. Each scored house can protect one pig.</li>
+          <li>Drag an exposed pig from the pig area onto a built house to protect it. Each built house can protect one pig.</li>
           <li>Drag a card onto a house, or onto the table to use the selected house. House and pig cards can be dropped on the table.</li>
-          <li>Wolves go into your hand. You must play a wolf before any other card; it takes one exposed pig, but protected pigs are safe.</li>
+          <li>Wolves go into your hand. You must play a wolf before any other card; it takes one exposed pig, but pigs in built houses are safe.</li>
           <li>The run ends when no pigs remain, or when the deck is empty after resolving wolves in your hand.</li>
         </ul>
         <button id="rulesStartButton" class="primary-button" type="button">Start a new game</button>

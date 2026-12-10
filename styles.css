@@ -352,6 +352,11 @@ button:focus-visible {
   cursor: default;
 }
 
+.house-face {
+  position: relative;
+  display: block;
+}
+
 .house-art {
   display: block;
   width: 100%;
@@ -362,13 +367,33 @@ button:focus-visible {
 .house-slots {
   position: absolute;
   right: 17%;
-  bottom: 36px;
+  bottom: 7%;
   left: 17%;
   display: flex;
   height: 21%;
   justify-content: space-between;
   gap: 4%;
   pointer-events: none;
+}
+
+.house-hitpoints {
+  position: absolute;
+  right: 10%;
+  bottom: 7%;
+  left: 10%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3%;
+  pointer-events: none;
+}
+
+.house-hitpoint {
+  display: block;
+  width: 22%;
+  max-width: 33px;
+  height: auto;
+  object-fit: contain;
 }
 
 .house-slot {
@@ -835,10 +860,6 @@ button:disabled {
 
   .house-target {
     width: clamp(100px, 34vw, 132px);
-  }
-
-  .house-slots {
-    bottom: 33px;
   }
 
   .hand-section {
