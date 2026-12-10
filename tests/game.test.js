@@ -83,6 +83,68 @@
     assertEqual(state.status, "playing", "run status");
   });
 
+  test("discards one card into the shuffled deck and refills the hand", function () {
+    var randomCalls = 0;
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"]),
+      random: function () {
+        randomCalls += 1;
+        return 0.5;
+      }
+    });
+    var card = state.hand[0];
+    var deckBefore = state.deck.length;
+    var totalBefore = state.hand.length + state.deck.length;
+    var occurrences = 0;
+    var i;
+    var result;
+
+    result = PigsGame.discardCard(state, card.id);
+    assert(result.success, "card should be discarded");
+    assertEqual(state.hand.length, 4, "refilled hand");
+    assertEqual(state.deck.length, deckBefore, "deck after discard and refill");
+    assertEqual(state.hand.length + state.deck.length, totalBefore, "total cards");
+    assert(randomCalls > 0, "discarded card should be shuffled into the deck");
+    for (i = 0; i < state.deck.length; i += 1) {
+      if (state.deck[i].id === card.id) {
+        occurrences += 1;
+      }
+    }
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].id === card.id) {
+        occurrences += 1;
+      }
+    }
+    assertEqual(occurrences, 1, "discarded card should remain in the game exactly once");
+  });
+
+  test("requires wolves to be played instead of discarded", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["wolf", "pig", "brick", "house"])
+    });
+    var handBefore = state.hand.length;
+    var deckBefore = state.deck.length;
+    var pigCard;
+    var wolfCard;
+    var i;
+
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "pig") {
+        pigCard = state.hand[i];
+      } else if (state.hand[i].type === "wolf") {
+        wolfCard = state.hand[i];
+      }
+    }
+    assert(!PigsGame.discardCard(state, pigCard.id).success,
+      "other cards cannot be discarded while a wolf is held");
+    assert(!PigsGame.discardCard(state, wolfCard.id).success,
+      "wolf itself cannot be discarded");
+    assert(!PigsGame.discardCard(state, "missing-card").success,
+      "cards not in hand cannot be discarded");
+    assertEqual(state.hand.length, handBefore, "hand after rejected discards");
+    assertEqual(state.deck.length, deckBefore, "deck after rejected discards");
+  });
+
   test("rejects a mismatched material without changing the house", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "straw", "straw", "stick"])

@@ -13,6 +13,7 @@
   var endRestartButton = document.getElementById("endRestartButton");
   var endMenuButton = document.getElementById("endMenuButton");
   var playCardButton = document.getElementById("playCardButton");
+  var discardCardButton = document.getElementById("discardCardButton");
   var game = null;
   var selectedCardIds = [];
   var selectedPigIndex = null;
@@ -298,6 +299,7 @@
     var controls = document.getElementById("selectionControls");
     var help = document.getElementById("selectionHelp");
     var button = document.getElementById("playCardButton");
+    var discardButton = document.getElementById("discardCardButton");
     var cards = selectedCards();
     var card = cards.length > 0 ? cards[0] : null;
     var house = activeHouse();
@@ -309,6 +311,7 @@
     controls.hidden = !card;
     if (!card) {
       button.disabled = true;
+      discardButton.disabled = true;
       return;
     }
 
@@ -354,6 +357,15 @@
 
     button.textContent = label;
     button.disabled = !canPlay;
+    discardButton.disabled = game.status !== "playing" ||
+      cards.length !== 1 || card.type === "wolf" || mustPlayWolf();
+    if (cards.length > 1) {
+      help.textContent += " Discard one card at a time.";
+    } else if (mustPlayWolf()) {
+      help.textContent += " Play the wolf before discarding.";
+    } else if (card.type === "wolf") {
+      help.textContent += " Wolves must be played, not discarded.";
+    }
   }
 
   function renderStatus() {
@@ -532,6 +544,31 @@
     return result;
   }
 
+  function applyCardDiscard(cardIds) {
+    var result;
+    if (cardIds.length !== 1) {
+      game.lastMessage = "Select one card at a time to discard.";
+      render();
+      document.getElementById("gameMessage").focus();
+      return { success: false, error: game.lastMessage };
+    }
+
+    result = PigsGame.discardCard(game, cardIds[0]);
+    if (!result.success) {
+      game.lastMessage = result.error;
+    } else {
+      selectedCardIds = [];
+      selectedPigIndex = null;
+    }
+    render();
+    if (game.status === "playing") {
+      document.getElementById("gameMessage").focus();
+    } else {
+      document.getElementById("endRestartButton").focus();
+    }
+    return result;
+  }
+
   function applyPigProtection(houseId) {
     var result = PigsGame.protectPig(game, houseId);
     if (!result.success) {
@@ -549,6 +586,12 @@
   function playSelectedCard() {
     if (selectedCardIds.length > 0) {
       applyCardPlay(selectedCardIds.slice(0), activeHouseId);
+    }
+  }
+
+  function discardSelectedCard() {
+    if (selectedCardIds.length > 0) {
+      applyCardDiscard(selectedCardIds.slice(0));
     }
   }
 
@@ -577,8 +620,12 @@
     var houseNode = findAncestorWithAttribute(hit, "data-house-id");
     var tableSection = document.getElementById("tableSection");
     var pigArea = document.getElementById("pigArea");
+    var drawPile = document.getElementById("drawPile");
     if (houseNode) {
       return { houseId: houseNode.getAttribute("data-house-id") };
+    }
+    if (isInside(hit, drawPile)) {
+      return { discard: true };
     }
     if (isInside(hit, pigArea)) {
       return null;
@@ -592,6 +639,7 @@
   function updateDropHighlight(target) {
     var houses = document.querySelectorAll(".house-target.is-drop-ready, .house-target.is-drop-invalid");
     var board = document.getElementById("houseBoard");
+    var drawPile = document.getElementById("drawPile");
     var houseNode;
     var targetHouse;
     var card;
@@ -604,7 +652,23 @@
       houses[i].classList.remove("is-drop-invalid");
     }
     board.classList.remove("is-drop-ready");
+    drawPile.classList.remove("is-drop-ready");
+    drawPile.classList.remove("is-drop-invalid");
     if (!target) {
+      return;
+    }
+    if (target.discard) {
+      if (dragState && dragState.kind === "hand" &&
+          dragState.cardIds.length === 1 && !mustPlayWolf()) {
+        for (i = 0; i < game.hand.length; i += 1) {
+          if (game.hand[i].id === dragState.cardIds[0]) {
+            drawPile.classList.add(game.hand[i].type === "wolf" ?
+              "is-drop-invalid" : "is-drop-ready");
+            return;
+          }
+        }
+      }
+      drawPile.classList.add("is-drop-invalid");
       return;
     }
     if (target.houseId) {
@@ -808,7 +872,14 @@
 
     if (target) {
       if (dragKind === "pig") {
-        applyPigProtection(target.houseId);
+        if (target.houseId) {
+          applyPigProtection(target.houseId);
+        } else {
+          game.lastMessage = "Only cards from your hand can be discarded.";
+          render();
+        }
+      } else if (target.discard) {
+        applyCardDiscard(cardIds);
       } else {
         applyCardPlay(cardIds, target.houseId);
       }
@@ -857,6 +928,7 @@
   restartButton.addEventListener("click", startNewGame);
   endRestartButton.addEventListener("click", startNewGame);
   playCardButton.addEventListener("click", playSelectedCard);
+  discardCardButton.addEventListener("click", discardSelectedCard);
   document.addEventListener("pointermove", onPointerMove, true);
   document.addEventListener("pointerup", onPointerUp, true);
   document.addEventListener("pointercancel", onPointerCancel, true);

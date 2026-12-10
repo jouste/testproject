@@ -478,10 +478,20 @@ button:focus-visible {
   text-align: center;
 }
 
+.draw-pile.is-drop-ready .draw-pile-visual {
+  filter: drop-shadow(0 0 12px rgba(255, 242, 207, 0.9));
+  transform: translateY(-4px) scale(1.03);
+}
+
+.draw-pile.is-drop-invalid .draw-pile-visual {
+  opacity: 0.55;
+}
+
 .draw-pile-visual {
   position: relative;
   width: clamp(68px, 8vw, 92px);
   aspect-ratio: 168 / 250;
+  transition: filter 120ms ease, transform 120ms ease;
 }
 
 .draw-pile-card-back,
@@ -667,6 +677,13 @@ body.is-dragging {
 }
 
 .play-button {
+  min-width: 165px;
+  min-height: 46px;
+  padding: 9px 16px;
+  font-size: 1rem;
+}
+
+.discard-button {
   min-width: 165px;
   min-height: 46px;
   padding: 9px 16px;
@@ -910,7 +927,8 @@ button:disabled {
     gap: 10px;
   }
 
-  .play-button {
+  .play-button,
+  .discard-button {
     width: 100%;
   }
 }

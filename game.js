@@ -156,6 +156,7 @@
     var deck = options && options.deck ? copyDeck(options.deck) : shuffle(createDeck(), random);
     var state = {
       deck: deck,
+      random: random,
       hand: [],
       houses: [createHouse("house-0")],
       pigs: 1,
@@ -245,6 +246,37 @@
     }
 
     state.lastMessage = message;
+    refillHand(state);
+    return { success: true, message: state.lastMessage };
+  }
+
+  function discardCard(state, cardId) {
+    var handIndex = -1;
+    var card;
+    var i;
+
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before discarding another card." };
+    }
+
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].id === cardId) {
+        handIndex = i;
+        break;
+      }
+    }
+    if (handIndex < 0) {
+      return { success: false, error: "That card is no longer in your hand." };
+    }
+
+    card = state.hand.splice(handIndex, 1)[0];
+    state.deck.push(card);
+    shuffle(state.deck, state.random);
+    state.lastMessage = "You discarded " + CARD_NAMES[card.type].toLowerCase() +
+      " and shuffled it back into the draw pile.";
     refillHand(state);
     return { success: true, message: state.lastMessage };
   }
@@ -409,6 +441,7 @@
     cardNames: CARD_NAMES,
     createDeck: createDeck,
     consumeHitpoint: consumeHitpoint,
+    discardCard: discardCard,
     hitpointImages: HITPOINT_IMAGES,
     hitpoints: HITPOINTS,
     playCard: playCard,
