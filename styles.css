@@ -194,8 +194,7 @@ button:focus-visible {
   font-weight: 700;
 }
 
-.status-item strong,
-.deck-status strong {
+.status-item strong {
   font-size: 1.35rem;
 }
 
@@ -210,25 +209,6 @@ button:focus-visible {
   height: 46px;
   object-fit: cover;
   border-radius: 3px;
-}
-
-.deck-status {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-}
-
-.deck-status > span {
-  display: grid;
-  gap: 2px;
-}
-
-.deck-back {
-  width: 37px;
-  height: 56px;
-  border-radius: 3px;
-  box-shadow: 0 3px 6px rgba(89, 39, 25, 0.16);
 }
 
 .table-section,
@@ -379,6 +359,87 @@ button:focus-visible {
   font-size: 0.72em;
   text-align: center;
   vertical-align: 0.12em;
+}
+
+.hand-layout {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 30px);
+}
+
+.draw-pile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  text-align: center;
+}
+
+.draw-pile-visual {
+  position: relative;
+  width: clamp(68px, 8vw, 92px);
+  aspect-ratio: 168 / 250;
+}
+
+.draw-pile-card-back,
+.draw-pile-card {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  box-shadow: 0 4px 10px rgba(77, 32, 19, 0.2);
+}
+
+.draw-pile-card-back {
+  background: url("cards/pigs_cardback.png") center / cover no-repeat;
+}
+
+.draw-pile-card-back:first-child {
+  transform: translate(-5px, 4px) rotate(-7deg);
+}
+
+.draw-pile-card-back:nth-child(2) {
+  transform: translate(4px, -2px) rotate(5deg);
+}
+
+.draw-pile-card {
+  z-index: 1;
+  object-fit: cover;
+  transition: opacity 120ms ease, filter 120ms ease;
+}
+
+.draw-pile.is-empty .draw-pile-card {
+  filter: grayscale(0.7);
+  opacity: 0.5;
+}
+
+.draw-pile-label {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.draw-pile-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.draw-pile-label strong {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.draw-pile-caption {
+  color: var(--ink-dark);
+  font-size: 0.75rem;
+}
+
+.hand-area {
+  min-width: 0;
 }
 
 .hand {
@@ -640,8 +701,7 @@ button:disabled {
     font-size: 0.8rem;
   }
 
-  .status-item strong,
-  .deck-status strong {
+  .status-item strong {
     font-size: 1.15rem;
   }
 
@@ -671,6 +731,32 @@ button:disabled {
 
   .hand-section {
     padding: 14px 12px;
+  }
+
+  .hand-layout {
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .draw-pile {
+    gap: 8px;
+    padding-top: 0;
+  }
+
+  .draw-pile-visual {
+    width: 56px;
+  }
+
+  .draw-pile-title {
+    font-size: 0.78rem;
+  }
+
+  .draw-pile-label strong {
+    font-size: 1.2rem;
+  }
+
+  .draw-pile-caption {
+    font-size: 0.65rem;
   }
 
   .hand {

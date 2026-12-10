@@ -251,6 +251,15 @@
     document.getElementById("pigValue").textContent = String(game.pigs);
     document.getElementById("deckValue").textContent = String(game.deck.length);
     document.getElementById("gameMessage").textContent = game.lastMessage;
+    document.getElementById("drawPile").setAttribute(
+      "aria-label",
+      "Draw pile. " + game.deck.length + " cards remaining."
+    );
+    if (game.deck.length === 0) {
+      document.getElementById("drawPile").classList.add("is-empty");
+    } else {
+      document.getElementById("drawPile").classList.remove("is-empty");
+    }
 
     var endPanel = document.getElementById("endPanel");
     var endTitle = document.getElementById("endTitle");
