@@ -400,7 +400,7 @@
     house.builtMaterial = "stick";
     house.hitPoints = [true, true];
     house.protectedPigs = 1;
-    house.accessories = ["kettle", "chimney"];
+    house.accessories = ["kettle"];
     state.pigs = 0;
     state.hand.push(firstWolf, secondWolf);
 
@@ -415,6 +415,35 @@
     assertEqual(state.houses.length, 0, "destroyed house leaves the board");
     assertEqual(state.pigs, 1, "protected pig becomes exposed");
     assertEqual(state.score, 0, "destroying a house does not roll back its score");
+  });
+
+  test("wins when a wolf attacks a house with a kettle and chimney", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var house = state.houses[0];
+    var wolf = { id: "winning-wolf", type: "wolf" };
+    var result;
+
+    house.builtMaterial = "brick";
+    house.hitPoints = [true, true, true];
+    state.score = 4;
+    state.accessories = [
+      { id: "scored-kettle", type: "kettle", slots: ["brick"], scored: true },
+      { id: "scored-chimney", type: "chimney", slots: ["brick", "brick"], scored: true }
+    ];
+    assert(PigsGame.attachAccessory(state, "scored-kettle", house.id).success,
+      "scored kettle should attach");
+    assert(PigsGame.attachAccessory(state, "scored-chimney", house.id).success,
+      "scored chimney should attach");
+    state.hand.push(wolf);
+
+    result = PigsGame.playCard(state, wolf.id, house.id);
+    assert(result.success, "wolf attack should be accepted");
+    assertEqual(state.status, "won", "game status");
+    assertEqual(state.finalScore, 4, "final score");
+    assert(state.houses.indexOf(house) >= 0, "winning house remains intact");
+    assertEqual(house.hitPoints[0], true, "winning attack does not damage the house");
   });
 
   test("adds houses and gains a pig when those cards are played", function () {

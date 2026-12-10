@@ -770,12 +770,22 @@ button:disabled {
 
 .end-card {
   width: min(100%, 480px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   border: 2px solid var(--ink);
   border-radius: 8px;
   padding: clamp(22px, 5vw, 40px);
   background: var(--paper-light);
   box-shadow: var(--shadow);
   text-align: center;
+}
+
+.end-artwork {
+  display: block;
+  width: 100%;
+  max-height: 42vh;
+  margin: 0 auto 12px;
+  object-fit: contain;
 }
 
 .end-card h2 {

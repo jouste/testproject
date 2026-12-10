@@ -247,7 +247,7 @@
         accessoryTray = element("span", "house-accessories");
         for (j = 0; j < house.accessories.length; j += 1) {
           accessoryImage = element("img", "house-accessory-art");
-          accessoryImage.src = PigsGame.cardImages[house.accessories[j]];
+          accessoryImage.src = PigsGame.cardImages[house.accessories[j] + "Scored"];
           accessoryImage.alt = PigsGame.cardNames[house.accessories[j]];
           accessoryImage.setAttribute("draggable", "false");
           accessoryTray.appendChild(accessoryImage);
@@ -350,7 +350,8 @@
       button.setAttribute("data-accessory-id", accessory.id);
 
       image = element("img", "accessory-art");
-      image.src = PigsGame.cardImages[accessory.type];
+      image.src = PigsGame.cardImages[accessory.scored ?
+        accessory.type + "Scored" : accessory.type];
       image.alt = "";
       image.setAttribute("draggable", "false");
       button.appendChild(image);
@@ -572,13 +573,24 @@
     var endPanel = document.getElementById("endPanel");
     var endTitle = document.getElementById("endTitle");
     var endSummary = document.getElementById("endSummary");
+    var endArtwork = document.getElementById("endArtwork");
     endPanel.hidden = game.status === "playing";
     if (game.status === "lost") {
+      endArtwork.src = PigsGame.endImages.defeat;
+      endArtwork.alt = "Defeat";
       endTitle.textContent = "The wolf got the last pig";
       endSummary.textContent = "You scored " + game.finalScore +
         (game.finalScore === 1 ? " point." : " points.") +
         " Start a new run and see how many houses you can score.";
+    } else if (game.status === "won") {
+      endArtwork.src = PigsGame.endImages.victory;
+      endArtwork.alt = "Victory";
+      endTitle.textContent = "You win!";
+      endSummary.textContent = "The wolf attacked your house protected by a kettle and chimney. You scored " +
+        game.finalScore + (game.finalScore === 1 ? " point." : " points.");
     } else if (game.status === "complete") {
+      endArtwork.src = PigsGame.endImages.victory;
+      endArtwork.alt = "Victory";
       endTitle.textContent = "The deck is empty";
       endSummary.textContent = "Your final score is " + game.finalScore +
         (game.finalScore === 1 ? " point." : " points.") +

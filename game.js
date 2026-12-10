@@ -25,7 +25,13 @@
     pig: "cards/pigs_card_pig.png",
     wolf: "cards/pigs_card_wolf.png",
     kettle: "cards/pigs_card_kettle.png",
-    chimney: "cards/pigs_card_chimney.png"
+    chimney: "cards/pigs_card_chimney.png",
+    kettleScored: "cards/pigs_card_kettle_scored.png",
+    chimneyScored: "cards/pigs_card_chimney_scored.png"
+  };
+  var END_IMAGES = {
+    victory: "cards/pigs_victory.png",
+    defeat: "cards/pigs_defeat.png"
   };
   var HITPOINT_IMAGES = {
     straw: "cards/hitpoint_straw.png",
@@ -235,6 +241,15 @@
         house = findHouse(state, houseId);
         if (!house || !house.builtMaterial) {
           return { success: false, error: "Wolves can only attack built houses." };
+        }
+        if (house.accessories &&
+            house.accessories.indexOf("kettle") >= 0 &&
+            house.accessories.indexOf("chimney") >= 0) {
+          state.hand.splice(handIndex, 1);
+          state.discardCount += 1;
+          finish(state, "won",
+            "The wolf attacked a house with a kettle and chimney. You win!");
+          return { success: true, message: state.lastMessage };
         }
         hitpointIndex = -1;
         for (i = 0; i < house.hitPoints.length; i += 1) {
@@ -579,6 +594,7 @@
   root.PigsGame = {
     cardImages: CARD_IMAGES,
     cardNames: CARD_NAMES,
+    endImages: END_IMAGES,
     accessoryCosts: ACCESSORY_COSTS,
     attachAccessory: attachAccessory,
     createDeck: createDeck,
