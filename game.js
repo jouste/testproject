@@ -92,7 +92,7 @@
   }
 
   function createHouse(id) {
-    return { id: id, slots: [], scoredCount: 0 };
+    return { id: id, slots: [], scoredCount: 0, protectedPigs: 0 };
   }
 
   function finish(state, status, message) {
@@ -101,27 +101,38 @@
     state.lastMessage = message;
   }
 
+  function hasWolfInHand(state) {
+    var i;
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "wolf") {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function protectedPigCount(state) {
+    var count = 0;
+    var i;
+    for (i = 0; i < state.houses.length; i += 1) {
+      count += state.houses[i].protectedPigs;
+    }
+    return count;
+  }
+
   function refillHand(state) {
     var card;
 
     while (state.status === "playing" && state.hand.length < 4 && state.deck.length > 0) {
       card = state.deck.pop();
       if (card.type === "wolf") {
-        state.discardCount += 1;
         state.wolvesDrawn += 1;
-        state.pigs -= 1;
-        if (state.pigs <= 0) {
-          state.pigs = 0;
-          finish(state, "lost", "A wolf took your last pig. Your run is over.");
-        } else {
-          state.lastMessage = "A wolf was drawn. You lost one pig.";
-        }
-      } else {
-        state.hand.push(card);
+        state.lastMessage = "A wolf is in your hand. Play it before any other card.";
       }
+      state.hand.push(card);
     }
 
-    if (state.status === "playing" && state.deck.length === 0) {
+    if (state.status === "playing" && state.deck.length === 0 && !hasWolfInHand(state)) {
       finish(state, "complete", "The deck is empty. Your final score is " + state.score + ".");
     }
   }
@@ -179,8 +190,25 @@
     }
 
     card = state.hand[handIndex];
+    if (hasWolfInHand(state) && card.type !== "wolf") {
+      return { success: false, error: "Play the wolf before any other card." };
+    }
+
     if (card.type === "wolf") {
-      return { success: false, error: "Wolves are resolved as soon as they are drawn." };
+      state.hand.splice(handIndex, 1);
+      state.discardCount += 1;
+      if (state.pigs > 0) {
+        state.pigs -= 1;
+      }
+      if (state.pigs === 0 && protectedPigCount(state) === 0) {
+        finish(state, "lost", "A wolf took your last unprotected pig. Your run is over.");
+        return { success: true, message: state.lastMessage };
+      }
+      state.lastMessage = state.pigs > 0 ?
+        "You played the wolf. It took one unprotected pig." :
+        "You played the wolf. Your pigs in scored houses are safe.";
+      refillHand(state);
+      return { success: true, message: state.lastMessage };
     }
 
     if (POINTS[card.type] !== undefined) {
@@ -220,6 +248,9 @@
 
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before any other card." };
     }
     if (!cardIds || cardIds.length === 0) {
       return { success: false, error: "Select at least one material card." };
@@ -302,12 +333,41 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function protectPig(state, houseId) {
+    var house;
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before protecting a pig." };
+    }
+    house = findHouse(state, houseId);
+    if (!house) {
+      return { success: false, error: "Choose a house for the pig." };
+    }
+    if (house.scoredCount === 0) {
+      return { success: false, error: "Only a scored house can protect a pig." };
+    }
+    if (house.protectedPigs > 0) {
+      return { success: false, error: "This house already protects a pig." };
+    }
+    if (state.pigs === 0) {
+      return { success: false, error: "There are no unprotected pigs to move." };
+    }
+
+    state.pigs -= 1;
+    house.protectedPigs = 1;
+    state.lastMessage = "A pig is safe in this scored house.";
+    return { success: true, message: state.lastMessage };
+  }
+
   root.PigsGame = {
     cardImages: CARD_IMAGES,
     cardNames: CARD_NAMES,
     createDeck: createDeck,
     playCard: playCard,
     playCards: playCards,
+    protectPig: protectPig,
     points: POINTS,
     startGame: startGame
   };

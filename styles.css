@@ -198,19 +198,6 @@ button:focus-visible {
   font-size: 1.35rem;
 }
 
-.pigs-status {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.status-icon {
-  width: 31px;
-  height: 46px;
-  object-fit: cover;
-  border-radius: 3px;
-}
-
 .table-section,
 .hand-section {
   margin-top: 26px;
@@ -238,6 +225,13 @@ button:focus-visible {
   text-align: right;
 }
 
+.table-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
+  align-items: start;
+  gap: clamp(12px, 2vw, 22px);
+}
+
 .house-board {
   display: flex;
   min-height: 230px;
@@ -249,6 +243,87 @@ button:focus-visible {
   border-radius: 9px;
   background: linear-gradient(135deg, rgba(201, 145, 110, 0.72), rgba(174, 121, 91, 0.6));
   box-shadow: inset 0 2px 6px rgba(89, 39, 25, 0.08);
+}
+
+.pig-area {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(201, 145, 110, 0.2);
+}
+
+.pig-area h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.pig-area h3 span {
+  display: inline-grid;
+  min-width: 1.6em;
+  height: 1.6em;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--paper-light);
+  background: var(--ink);
+  font-size: 0.8em;
+}
+
+.pig-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+}
+
+.pig-life-card {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.pig-life-card.is-selected {
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--paper-light);
+}
+
+.pig-life-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 168 / 250;
+  border-radius: 4px;
+  box-shadow: 0 4px 9px rgba(77, 32, 19, 0.2);
+  object-fit: cover;
+}
+
+.pig-cards.is-disabled .pig-life-card {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.protected-pig-card {
+  position: absolute;
+  top: -10px;
+  left: -14px;
+  z-index: 2;
+  width: clamp(58px, 6vw, 78px);
+  aspect-ratio: 168 / 250;
+  border: 2px solid var(--paper-light);
+  border-radius: 4px;
+  box-shadow: 0 4px 10px rgba(77, 32, 19, 0.35);
+  object-fit: cover;
+  pointer-events: none;
 }
 
 .house-target {
@@ -481,6 +556,10 @@ button:focus-visible {
   opacity: 0.35;
 }
 
+.pig-life-card.is-dragging {
+  opacity: 0.35;
+}
+
 .drag-ghost {
   position: fixed !important;
   z-index: 20;
@@ -489,6 +568,10 @@ button:focus-visible {
   pointer-events: none;
   transform: translate(-50%, -55%) rotate(3deg);
   opacity: 0.94;
+}
+
+.drag-ghost-pig {
+  width: clamp(58px, 6vw, 78px) !important;
 }
 
 .drag-ghost-count {
@@ -509,6 +592,11 @@ button:focus-visible {
   border-color: var(--paper-light);
   box-shadow: 0 0 0 3px var(--ink), 0 0 24px rgba(255, 242, 207, 0.85);
   transform: translateY(-5px);
+}
+
+.house-target.is-drop-invalid {
+  outline: 3px dashed var(--ink-dark);
+  outline-offset: 2px;
 }
 
 .house-board.is-drop-ready {
@@ -721,8 +809,32 @@ button:disabled {
     padding: 14px;
   }
 
+  .table-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(132px, 170px);
+    gap: 12px;
+  }
+
+  .pig-area {
+    gap: 9px;
+    padding: 8px;
+  }
+
+  .pig-area h3 {
+    font-size: 1rem;
+  }
+
+  .pig-cards {
+    gap: 6px;
+  }
+
+  .protected-pig-card {
+    top: -8px;
+    left: -10px;
+    width: clamp(44px, 14vw, 58px);
+  }
+
   .house-target {
-    width: clamp(108px, 37vw, 145px);
+    width: clamp(100px, 34vw, 132px);
   }
 
   .house-slots {
