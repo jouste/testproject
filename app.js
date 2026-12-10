@@ -14,7 +14,7 @@
   var endMenuButton = document.getElementById("endMenuButton");
   var playCardButton = document.getElementById("playCardButton");
   var game = null;
-  var selectedCardId = null;
+  var selectedCardIds = [];
   var activeHouseId = null;
 
   function element(tagName, className, text) {
@@ -41,7 +41,7 @@
 
   function startNewGame() {
     game = PigsGame.startGame();
-    selectedCardId = null;
+    selectedCardIds = [];
     activeHouseId = game.houses.length > 0 ? game.houses[0].id : null;
     showGame();
     render();
@@ -52,17 +52,26 @@
     }
   }
 
-  function selectedCard() {
+  function selectedCards() {
+    var selected = [];
     var i;
-    if (!game || !selectedCardId) {
-      return null;
+    if (!game) {
+      return selected;
     }
     for (i = 0; i < game.hand.length; i += 1) {
-      if (game.hand[i].id === selectedCardId) {
-        return game.hand[i];
+      if (selectedCardIds.indexOf(game.hand[i].id) >= 0) {
+        selected.push(game.hand[i]);
       }
     }
-    return null;
+    return selected;
+  }
+
+  function isResource(type) {
+    return type === "straw" || type === "stick" || type === "brick";
+  }
+
+  function materialName(type) {
+    return type === "straw" ? "straw" : (type === "stick" ? "stick" : "brick");
   }
 
   function activeHouse() {
@@ -101,7 +110,7 @@
       button.setAttribute("aria-pressed", isActive ? "true" : "false");
       button.setAttribute("aria-label", "House " + (i + 1) + ", " +
         house.slots.length + " of 3 " +
-        (house.slots.length > 0 ? PigsGame.cardNames[house.slots[0]].toLowerCase() + " materials" : "materials") +
+        (house.slots.length > 0 ? materialName(house.slots[0]) + " materials" : "materials") +
         (isActive ? ", selected" : ", select this house"));
       button.disabled = game.status !== "playing";
       button.setAttribute("data-house-id", house.id);
@@ -126,7 +135,7 @@
 
       stateText = house.slots.length === 0 ?
         "Ready for materials" :
-        house.slots.length + " of 3 " + PigsGame.cardNames[house.slots[0]].toLowerCase() + " cards";
+        house.slots.length + " of 3 " + materialName(house.slots[0]) + " cards";
       countText = "House " + (i + 1) + " · " + stateText;
       button.appendChild(element("span", "house-caption", countText));
       if (house.scoredCount > 0) {
@@ -153,10 +162,11 @@
       card = game.hand[i];
       typeName = PigsGame.cardNames[card.type];
       label = card.type === "house" ? "New house" : typeName;
-      button = element("button", "hand-card" + (selectedCardId === card.id ? " is-selected" : ""));
+      button = element("button", "hand-card" +
+        (selectedCardIds.indexOf(card.id) >= 0 ? " is-selected" : ""));
       button.type = "button";
       button.disabled = game.status !== "playing";
-      button.setAttribute("aria-pressed", selectedCardId === card.id ? "true" : "false");
+      button.setAttribute("aria-pressed", selectedCardIds.indexOf(card.id) >= 0 ? "true" : "false");
       button.setAttribute("aria-label", "Select " + label + " card");
       button.setAttribute("data-card-id", card.id);
 
@@ -174,10 +184,13 @@
     var controls = document.getElementById("selectionControls");
     var help = document.getElementById("selectionHelp");
     var button = document.getElementById("playCardButton");
-    var card = selectedCard();
+    var cards = selectedCards();
+    var card = cards.length > 0 ? cards[0] : null;
     var house = activeHouse();
     var canPlay = game.status === "playing" && card !== null;
     var label;
+    var slotsAvailable;
+    var resourceLabel;
 
     controls.hidden = !card;
     if (!card) {
@@ -198,16 +211,28 @@
       } else if (house.slots.length > 0 && house.slots[0] !== card.type) {
         canPlay = false;
         help.textContent = "This house needs " +
-          PigsGame.cardNames[house.slots[0]].toLowerCase() + ", not " +
-          PigsGame.cardNames[card.type].toLowerCase() + ". Choose another house.";
+          materialName(house.slots[0]) + ", not " +
+          materialName(card.type) + ". Choose another house.";
       } else if (house.slots.length >= 3) {
         canPlay = false;
         help.textContent = "That house is full. Choose another house.";
       } else {
-        help.textContent = "Add " + PigsGame.cardNames[card.type].toLowerCase() +
-          " to House " + (game.houses.indexOf(house) + 1) + ".";
+        slotsAvailable = 3 - house.slots.length;
+        if (cards.length > slotsAvailable) {
+          canPlay = false;
+          help.textContent = "This house has room for only " + slotsAvailable +
+            " more card" + (slotsAvailable === 1 ? "" : "s") +
+            ". Deselect a card or choose another house.";
+        } else {
+          help.textContent = cards.length + " matching " +
+            materialName(card.type) +
+            " card" + (cards.length === 1 ? "" : "s") +
+            " selected. Click a selected card to remove it.";
+        }
       }
-      label = "Play " + PigsGame.cardNames[card.type].toLowerCase();
+      resourceLabel = materialName(card.type);
+      label = "Play " + cards.length + " " + resourceLabel +
+        " card" + (cards.length === 1 ? "" : "s");
     }
 
     button.textContent = label;
@@ -261,8 +286,41 @@
   }
 
   function onCardClick(event) {
-    selectedCardId = event.currentTarget.getAttribute("data-card-id");
-    render("card", selectedCardId);
+    var cardId = event.currentTarget.getAttribute("data-card-id");
+    var card = null;
+    var currentSelection;
+    var i;
+    var selectedType;
+
+    for (i = 0; i < game.hand.length; i += 1) {
+      if (game.hand[i].id === cardId) {
+        card = game.hand[i];
+        break;
+      }
+    }
+    if (!card) {
+      return;
+    }
+
+    if (isResource(card.type)) {
+      currentSelection = selectedCards();
+      selectedType = currentSelection.length > 0 && isResource(currentSelection[0].type) ?
+        currentSelection[0].type : null;
+      if (selectedType && selectedType !== card.type) {
+        selectedCardIds = [cardId];
+        game.lastMessage = "Selection changed. Only matching material cards can be played together.";
+      } else if (currentSelection.length > 0 && !selectedType) {
+        selectedCardIds = [cardId];
+      } else if (selectedCardIds.indexOf(cardId) >= 0) {
+        selectedCardIds.splice(selectedCardIds.indexOf(cardId), 1);
+      } else {
+        selectedCardIds.push(cardId);
+      }
+    } else {
+      selectedCardIds = selectedCardIds.length === 1 && selectedCardIds[0] === cardId ?
+        [] : [cardId];
+    }
+    render("card", cardId);
   }
 
   function onHouseClick(event) {
@@ -271,7 +329,8 @@
   }
 
   function playSelectedCard() {
-    var card = selectedCard();
+    var cards = selectedCards();
+    var card = cards.length > 0 ? cards[0] : null;
     var house = activeHouse();
     var result;
 
@@ -279,12 +338,15 @@
       return;
     }
 
-    result = PigsGame.playCard(game, card.id, card.type === "straw" ||
-      card.type === "stick" || card.type === "brick" ? (house ? house.id : null) : null);
+    if (isResource(card.type)) {
+      result = PigsGame.playCards(game, selectedCardIds.slice(0), house ? house.id : null);
+    } else {
+      result = PigsGame.playCard(game, card.id, null);
+    }
     if (!result.success) {
       game.lastMessage = result.error;
     } else {
-      selectedCardId = null;
+      selectedCardIds = [];
       if (game.houses.length > 0 && !activeHouse()) {
         activeHouseId = game.houses[0].id;
       }

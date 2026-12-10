@@ -136,6 +136,80 @@
     assertEqual(state.houses[0].scoredCount, 1, "completed house count");
   });
 
+  test("plays matching material cards together and scores in one action", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "straw", "straw", "stick"])
+    });
+    var strawIds = [];
+    var deckBefore = state.deck.length;
+    var i;
+    var result;
+
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "straw") {
+        strawIds.push(state.hand[i].id);
+      }
+    }
+    strawIds.reverse();
+
+    result = PigsGame.playCards(state, strawIds, state.houses[0].id);
+    assert(result.success, "three straws should play together");
+    assertEqual(state.score, 1, "batch straw score");
+    assertEqual(state.houses[0].slots.length, 0, "completed house slots");
+    assertEqual(state.houses[0].scoredCount, 1, "completed house count");
+    assertEqual(state.hand.length, 4, "refilled hand");
+    for (i = 0; i < state.hand.length; i += 1) {
+      assert(state.hand[i].type !== "straw", "played straw cards should leave the hand");
+    }
+    assertEqual(state.deck.length, deckBefore - strawIds.length, "cards drawn after batch");
+  });
+
+  test("rejects a matching batch that does not fit without changing state", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "straw", "straw", "straw"])
+    });
+    var strawIds = [];
+    var i;
+    var result;
+
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "straw") {
+        strawIds.push(state.hand[i].id);
+      }
+    }
+    result = PigsGame.playCards(state, strawIds.slice(0, 2), state.houses[0].id);
+    assert(result.success, "first batch should play");
+    assertEqual(state.houses[0].slots.length, 2, "filled slots");
+
+    result = PigsGame.playCards(state, strawIds.slice(2), state.houses[0].id);
+    assert(!result.success, "overflowing batch should be rejected");
+    assertEqual(state.houses[0].slots.length, 2, "slots after rejection");
+    assertEqual(state.hand.length, 4, "hand after rejection");
+    assertEqual(state.score, 0, "score after rejection");
+  });
+
+  test("rejects batches with different material types without changing state", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var strawId;
+    var stickId;
+    var i;
+    var result;
+
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "straw") {
+        strawId = state.hand[i].id;
+      } else if (state.hand[i].type === "stick") {
+        stickId = state.hand[i].id;
+      }
+    }
+    result = PigsGame.playCards(state, [strawId, stickId], state.houses[0].id);
+    assert(!result.success, "mixed materials should be rejected");
+    assertEqual(state.houses[0].slots.length, 0, "house after rejection");
+    assertEqual(state.hand.length, 4, "hand after rejection");
+  });
+
   test("scores stick and brick houses at their specified values", function () {
     var materials = ["stick", "brick"];
     var expected = [2, 4];

@@ -3,6 +3,7 @@
 
   var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf"];
   var POINTS = { straw: 1, stick: 2, brick: 4 };
+  var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
   var CARD_NAMES = {
     house: "House",
     straw: "Straw",
@@ -162,7 +163,6 @@
     var house;
     var i;
     var message;
-    var completedResource;
 
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
@@ -183,6 +183,10 @@
       return { success: false, error: "Wolves are resolved as soon as they are drawn." };
     }
 
+    if (POINTS[card.type] !== undefined) {
+      return playCards(state, [cardId], houseId);
+    }
+
     if (card.type === "house") {
       state.hand.splice(handIndex, 1);
       house = createHouse("house-" + state.nextHouseNumber);
@@ -195,34 +199,102 @@
       state.discardCount += 1;
       message = "You played a pig and gained one life.";
     } else {
-      house = findHouse(state, houseId);
-      if (!house) {
-        return { success: false, error: "Choose a house before playing a material." };
-      }
-      if (house.slots.length >= 3) {
-        return { success: false, error: "That house is already full." };
-      }
-      if (house.slots.length > 0 && house.slots[0] !== card.type) {
-        return {
-          success: false,
-          error: "A house needs three matching materials. Choose another house or card."
-        };
+      return { success: false, error: "That card cannot be played." };
+    }
+
+    state.lastMessage = message;
+    refillHand(state);
+    return { success: true, message: state.lastMessage };
+  }
+
+  function playCards(state, cardIds, houseId) {
+    var house;
+    var cards = [];
+    var card;
+    var cardType;
+    var i;
+    var j;
+    var slotsAvailable;
+    var completed;
+    var message;
+
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (!cardIds || cardIds.length === 0) {
+      return { success: false, error: "Select at least one material card." };
+    }
+
+    house = findHouse(state, houseId);
+    if (!house) {
+      return { success: false, error: "Choose a house before playing materials." };
+    }
+
+    for (i = 0; i < cardIds.length; i += 1) {
+      for (j = 0; j < i; j += 1) {
+        if (cardIds[i] === cardIds[j]) {
+          return { success: false, error: "A card can only be played once." };
+        }
       }
 
-      state.hand.splice(handIndex, 1);
-      house.slots.push(card.type);
-      message = CARD_NAMES[card.type] + " added to the house.";
-
-      if (house.slots.length === 3) {
-        completedResource = house.slots[0];
-        state.score += POINTS[completedResource];
-        state.discardCount += 3;
-        house.slots = [];
-        house.scoredCount += 1;
-        message = CARD_NAMES[completedResource] + " house scored +" +
-          POINTS[completedResource] + " point" +
-          (POINTS[completedResource] === 1 ? "" : "s") + ". The house is ready to build again.";
+      for (j = 0; j < state.hand.length; j += 1) {
+        if (state.hand[j].id === cardIds[i]) {
+          cards.push(state.hand[j]);
+          break;
+        }
       }
+      if (cards.length !== i + 1) {
+        return { success: false, error: "A selected card is no longer in your hand." };
+      }
+
+      if (POINTS[cards[i].type] === undefined) {
+        return { success: false, error: "Only material cards can be played together." };
+      }
+      if (i > 0 && cards[i].type !== cardType) {
+        return { success: false, error: "Only matching materials can be played together." };
+      }
+      cardType = cards[i].type;
+    }
+
+    slotsAvailable = 3 - house.slots.length;
+    if (cardIds.length > slotsAvailable) {
+      return {
+        success: false,
+        error: "That house has room for only " + slotsAvailable + " more material card" +
+          (slotsAvailable === 1 ? "" : "s") + "."
+      };
+    }
+    if (house.slots.length > 0 && house.slots[0] !== cardType) {
+      return {
+        success: false,
+        error: "A house needs three matching materials. Choose another house or card."
+      };
+    }
+
+    for (i = state.hand.length - 1; i >= 0; i -= 1) {
+      for (j = 0; j < cardIds.length; j += 1) {
+        if (state.hand[i].id === cardIds[j]) {
+          state.hand.splice(i, 1);
+          break;
+        }
+      }
+    }
+    for (i = 0; i < cards.length; i += 1) {
+      house.slots.push(cardType);
+    }
+
+    completed = house.slots.length === 3;
+    if (completed) {
+      state.score += POINTS[cardType];
+      state.discardCount += 3;
+      house.slots = [];
+      house.scoredCount += 1;
+      message = MATERIAL_NAMES[cardType] + " house scored +" +
+        POINTS[cardType] + " point" +
+        (POINTS[cardType] === 1 ? "" : "s") + ". The house is ready to build again.";
+    } else {
+      message = cards.length + " " + MATERIAL_NAMES[cardType] +
+        " card" + (cards.length === 1 ? "" : "s") + " added to the house.";
     }
 
     state.lastMessage = message;
@@ -235,6 +307,7 @@
     cardNames: CARD_NAMES,
     createDeck: createDeck,
     playCard: playCard,
+    playCards: playCards,
     points: POINTS,
     startGame: startGame
   };
