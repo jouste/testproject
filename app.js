@@ -16,6 +16,10 @@
   var game = null;
   var selectedCardIds = [];
   var activeHouseId = null;
+  var dragState = null;
+  var dragGhost = null;
+  var suppressClickCardId = null;
+  var suppressClickUntil = 0;
 
   function element(tagName, className, text) {
     var node = document.createElement(tagName);
@@ -169,13 +173,16 @@
       button.setAttribute("aria-pressed", selectedCardIds.indexOf(card.id) >= 0 ? "true" : "false");
       button.setAttribute("aria-label", "Select " + label + " card");
       button.setAttribute("data-card-id", card.id);
+      button.setAttribute("draggable", "false");
 
       image = element("img", "card-art");
       image.src = PigsGame.cardImages[card.type];
       image.alt = "";
+      image.setAttribute("draggable", "false");
       button.appendChild(image);
       button.appendChild(element("span", "card-label", label));
       button.addEventListener("click", onCardClick);
+      button.addEventListener("pointerdown", onCardPointerDown);
       hand.appendChild(button);
     }
   }
@@ -292,6 +299,11 @@
     var i;
     var selectedType;
 
+    if (suppressClickCardId === cardId && Date.now() <= suppressClickUntil) {
+      suppressClickCardId = null;
+      return;
+    }
+
     for (i = 0; i < game.hand.length; i += 1) {
       if (game.hand[i].id === cardId) {
         card = game.hand[i];
@@ -328,25 +340,43 @@
     render("house", activeHouseId);
   }
 
-  function playSelectedCard() {
-    var cards = selectedCards();
-    var card = cards.length > 0 ? cards[0] : null;
-    var house = activeHouse();
+  function applyCardPlay(cardIds, houseId) {
+    var cards = [];
+    var card = null;
+    var i;
+    var j;
     var result;
 
-    if (!card) {
-      return;
+    for (i = 0; i < cardIds.length; i += 1) {
+      for (j = 0; j < game.hand.length; j += 1) {
+        if (game.hand[j].id === cardIds[i]) {
+          cards.push(game.hand[j]);
+          break;
+        }
+      }
     }
+    if (cards.length === 0) {
+      return { success: false, error: "Select a card from your hand first." };
+    }
+    card = cards[0];
 
     if (isResource(card.type)) {
-      result = PigsGame.playCards(game, selectedCardIds.slice(0), house ? house.id : null);
+      result = PigsGame.playCards(game, cardIds, houseId);
+    } else if (cardIds.length > 1) {
+      result = { success: false, error: "Only matching material cards can be played together." };
     } else {
       result = PigsGame.playCard(game, card.id, null);
     }
     if (!result.success) {
       game.lastMessage = result.error;
+      selectedCardIds = cardIds.slice(0);
     } else {
       selectedCardIds = [];
+      if (card.type === "house") {
+        activeHouseId = game.houses[game.houses.length - 1].id;
+      } else if (houseId) {
+        activeHouseId = houseId;
+      }
       if (game.houses.length > 0 && !activeHouse()) {
         activeHouseId = game.houses[0].id;
       }
@@ -356,6 +386,198 @@
       document.getElementById("gameMessage").focus();
     } else {
       document.getElementById("endRestartButton").focus();
+    }
+    return result;
+  }
+
+  function playSelectedCard() {
+    if (selectedCardIds.length > 0) {
+      applyCardPlay(selectedCardIds.slice(0), activeHouseId);
+    }
+  }
+
+  function findAncestorWithAttribute(node, attribute) {
+    while (node && node !== document) {
+      if (node.getAttribute && node.getAttribute(attribute)) {
+        return node;
+      }
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function isInside(node, ancestor) {
+    while (node) {
+      if (node === ancestor) {
+        return true;
+      }
+      node = node.parentNode;
+    }
+    return false;
+  }
+
+  function findDropTarget(x, y) {
+    var hit = document.elementFromPoint(x, y);
+    var houseNode = findAncestorWithAttribute(hit, "data-house-id");
+    var tableSection = document.getElementById("tableSection");
+    if (houseNode) {
+      return { houseId: houseNode.getAttribute("data-house-id") };
+    }
+    if (isInside(hit, tableSection)) {
+      return { houseId: activeHouseId };
+    }
+    return null;
+  }
+
+  function updateDropHighlight(target) {
+    var houses = document.querySelectorAll(".house-target.is-drop-ready");
+    var board = document.getElementById("houseBoard");
+    var houseNode;
+    var i;
+
+    for (i = 0; i < houses.length; i += 1) {
+      houses[i].classList.remove("is-drop-ready");
+    }
+    board.classList.remove("is-drop-ready");
+    if (!target) {
+      return;
+    }
+    if (target.houseId) {
+      houseNode = findAncestorWithAttribute(
+        document.querySelector('[data-house-id="' + target.houseId + '"]'),
+        "data-house-id"
+      );
+      if (houseNode) {
+        houseNode.classList.add("is-drop-ready");
+      }
+    } else {
+      board.classList.add("is-drop-ready");
+    }
+  }
+
+  function clearDrag() {
+    var source = dragState ? dragState.source : null;
+    if (source) {
+      source.classList.remove("is-dragging");
+    }
+    if (dragGhost && dragGhost.parentNode) {
+      dragGhost.parentNode.removeChild(dragGhost);
+    }
+    dragGhost = null;
+    dragState = null;
+    document.body.classList.remove("is-dragging");
+    updateDropHighlight(null);
+  }
+
+  function startDrag(event) {
+    var source = dragState.source;
+    var cardId = source.getAttribute("data-card-id");
+    var selected = selectedCardIds.indexOf(cardId) >= 0;
+    var cardIds = selected ? selectedCardIds.slice(0) : [cardId];
+    var count;
+    var badge;
+
+    dragState.started = true;
+    dragState.source = source;
+    dragState.cardIds = cardIds;
+    source.classList.add("is-dragging");
+    document.body.classList.add("is-dragging");
+    dragGhost = source.cloneNode(true);
+    dragGhost.classList.add("drag-ghost");
+    dragGhost.setAttribute("aria-hidden", "true");
+    dragGhost.removeAttribute("data-card-id");
+    dragGhost.style.left = event.clientX + "px";
+    dragGhost.style.top = event.clientY + "px";
+    if (cardIds.length > 1) {
+      count = cardIds.length;
+      badge = element("span", "drag-ghost-count", "×" + count);
+      dragGhost.appendChild(badge);
+    }
+    document.body.appendChild(dragGhost);
+    event.preventDefault();
+    updateDrag(event);
+  }
+
+  function updateDrag(event) {
+    var target;
+    if (!dragState || !dragState.started) {
+      return;
+    }
+    if (dragGhost) {
+      dragGhost.style.left = event.clientX + "px";
+      dragGhost.style.top = event.clientY + "px";
+    }
+    target = findDropTarget(event.clientX, event.clientY);
+    updateDropHighlight(target);
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+  }
+
+  function onCardPointerDown(event) {
+    if (event.button !== 0 || dragState) {
+      return;
+    }
+    dragState = {
+      pointerId: event.pointerId,
+      source: event.currentTarget,
+      cardId: event.currentTarget.getAttribute("data-card-id"),
+      startX: event.clientX,
+      startY: event.clientY,
+      started: false
+    };
+  }
+
+  function onPointerMove(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) {
+      return;
+    }
+    if (!dragState.started) {
+      var deltaX = event.clientX - dragState.startX;
+      var deltaY = event.clientY - dragState.startY;
+      if (Math.sqrt(deltaX * deltaX + deltaY * deltaY) < 8) {
+        return;
+      }
+      startDrag(event);
+    } else {
+      updateDrag(event);
+    }
+  }
+
+  function onPointerUp(event) {
+    var target;
+    var cardIds;
+    var cardId;
+    if (!dragState || event.pointerId !== dragState.pointerId) {
+      return;
+    }
+    if (!dragState.started) {
+      clearDrag();
+      return;
+    }
+
+    target = findDropTarget(event.clientX, event.clientY);
+    cardIds = dragState.cardIds.slice(0);
+    cardId = dragState.cardId;
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+    suppressClickCardId = cardId;
+    suppressClickUntil = Date.now() + 400;
+    clearDrag();
+
+    if (target) {
+      applyCardPlay(cardIds, target.houseId);
+    } else {
+      selectedCardIds = cardIds.slice(0);
+      game.lastMessage = "Drop cards onto a house or the table.";
+      render();
+    }
+  }
+
+  function onPointerCancel(event) {
+    if (dragState && event.pointerId === dragState.pointerId) {
+      clearDrag();
     }
   }
 
@@ -387,6 +609,9 @@
   restartButton.addEventListener("click", startNewGame);
   endRestartButton.addEventListener("click", startNewGame);
   playCardButton.addEventListener("click", playSelectedCard);
+  document.addEventListener("pointermove", onPointerMove, true);
+  document.addEventListener("pointerup", onPointerUp, true);
+  document.addEventListener("pointercancel", onPointerCancel, true);
 
   showTitle();
 }());

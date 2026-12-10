@@ -397,6 +397,8 @@ button:focus-visible {
   color: var(--ink);
   background: transparent;
   cursor: pointer;
+  touch-action: none;
+  user-select: none;
   transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
@@ -412,6 +414,50 @@ button:focus-visible {
 
 .hand-card:disabled {
   cursor: default;
+}
+
+.hand-card.is-dragging {
+  opacity: 0.35;
+}
+
+.drag-ghost {
+  position: fixed !important;
+  z-index: 20;
+  width: clamp(100px, 13vw, 152px) !important;
+  margin: 0;
+  pointer-events: none;
+  transform: translate(-50%, -55%) rotate(3deg);
+  opacity: 0.94;
+}
+
+.drag-ghost-count {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 30px;
+  border: 2px solid var(--paper-light);
+  border-radius: 20px;
+  padding: 3px 7px;
+  color: var(--paper-light);
+  background: var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.house-target.is-drop-ready {
+  border-color: var(--paper-light);
+  box-shadow: 0 0 0 3px var(--ink), 0 0 24px rgba(255, 242, 207, 0.85);
+  transform: translateY(-5px);
+}
+
+.house-board.is-drop-ready {
+  outline: 4px dashed var(--paper-light);
+  outline-offset: -10px;
+}
+
+body.is-dragging {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .card-art {

@@ -6,7 +6,7 @@ A single-player card game built around the artwork in `cards/`. The game runs di
 
 Open `index.html` in a browser. Choose **New game** to start with one house, one pig, and four cards.
 
-Choose a card in your hand, select a house if you're playing materials, and use the play button. Select multiple cards of the same material to play them together; the batch must fit in the house. A house scores when it has three matching materials: straw is worth 1 point, sticks 2, and bricks 4. Wolves are discarded as soon as they're drawn and remove one pig. The run ends when the deck is empty or no pigs remain.
+Choose cards in your hand and drag a card onto a house to play it. You can also drop materials anywhere on the table to use the selected house; drop house and pig cards on the table to play them. Click cards and use the play button as an alternative. Select multiple cards of the same material to drag or play them together; the batch must fit in the house. A house scores when it has three matching materials: straw is worth 1 point, sticks 2, and bricks 4. Wolves are discarded as soon as they're drawn and remove one pig. The run ends when the deck is empty or no pigs remain.
 
 ## Tests
 

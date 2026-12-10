@@ -50,13 +50,13 @@
           </div>
         </section>
 
-        <section class="table-section" aria-labelledby="tableHeading">
+        <section id="tableSection" class="table-section" aria-labelledby="tableHeading">
           <div class="section-heading">
             <div>
               <p class="eyebrow">Build a better home</p>
               <h2 id="tableHeading">The table</h2>
             </div>
-            <p class="table-hint">Choose a house, then play one or more matching materials together.</p>
+            <p class="table-hint">Drop materials on a house, or on the table to use the selected house.</p>
           </div>
           <div id="houseBoard" class="house-board" aria-live="polite"></div>
         </section>
@@ -67,7 +67,7 @@
               <p class="eyebrow">Your cards</p>
               <h2 id="handHeading">Hand <span id="handCount" class="hand-count">4</span></h2>
             </div>
-            <p class="table-hint">Select matching material cards together, or choose one house or pig.</p>
+            <p class="table-hint">Drag a card or selected matching batch, or click for play controls.</p>
           </div>
           <div id="hand" class="hand" aria-label="Cards in your hand"></div>
           <div id="selectionControls" class="selection-controls" hidden>
@@ -100,6 +100,7 @@
           <li>Play a house card to add a place to build, or play a pig card to gain a life.</li>
           <li>Put three matching materials on a house to score: straw is 1 point, sticks are 2, and bricks are 4.</li>
           <li>You can select and play several matching material cards together, as long as they fit in the house.</li>
+          <li>Drag a card onto a house, or onto the table to use the selected house. House and pig cards can be dropped on the table.</li>
           <li>Wolves are discarded as soon as they are drawn and take one pig with them.</li>
           <li>The run ends when the deck is empty or you lose your last pig.</li>
         </ul>
