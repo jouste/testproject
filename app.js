@@ -95,6 +95,19 @@
     return false;
   }
 
+  function isWolfDrag(cardIds) {
+    var i;
+    if (!game || !cardIds || cardIds.length !== 1) {
+      return false;
+    }
+    for (i = 0; i < game.hand.length; i += 1) {
+      if (game.hand[i].id === cardIds[0]) {
+        return game.hand[i].type === "wolf";
+      }
+    }
+    return false;
+  }
+
   function activeHouse() {
     var i;
     if (!game || !activeHouseId) {
@@ -109,7 +122,7 @@
   }
 
   function renderHouses() {
-    var board = document.getElementById("houseBoard");
+    var board = document.getElementById("houseCards");
     var i;
     var j;
     var house;
@@ -218,15 +231,16 @@
   }
 
   function renderPigs() {
-    var pigCards = document.getElementById("pigCards");
+    var board = document.getElementById("houseCards");
     var button;
     var image;
     var i;
 
-    pigCards.textContent = "";
+    board.setAttribute("aria-label", "Houses and " + game.pigs + " exposed pig cards");
     for (i = 0; i < game.pigs; i += 1) {
       button = element("button", "pig-life-card" +
-        (selectedPigIndex === i ? " is-selected" : ""));
+        (selectedPigIndex === i ? " is-selected" : "") +
+        (mustPlayWolf() ? " is-disabled" : ""));
       button.type = "button";
       button.disabled = game.status !== "playing" || mustPlayWolf();
       button.setAttribute("aria-pressed", selectedPigIndex === i ? "true" : "false");
@@ -242,14 +256,7 @@
       button.appendChild(image);
       button.addEventListener("pointerdown", onPigPointerDown);
       button.addEventListener("click", onPigClick);
-      pigCards.appendChild(button);
-    }
-    if (mustPlayWolf()) {
-      pigCards.setAttribute("aria-label", "Exposed pig cards. Play the wolf in your hand before protecting a pig.");
-      pigCards.classList.add("is-disabled");
-    } else {
-      pigCards.setAttribute("aria-label", "Exposed pig cards available to protect in a built house.");
-      pigCards.classList.remove("is-disabled");
+      board.appendChild(button);
     }
   }
 
@@ -316,7 +323,7 @@
     }
 
     if (card.type === "wolf") {
-      help.textContent = "Play the wolf before any other card. It can only take an unprotected pig.";
+      help.textContent = "Play the wolf before any other card. Drag it onto an exposed pig or use the play button.";
       label = "Play wolf";
     } else if (card.type === "house") {
       help.textContent = "This adds a new house to your table.";
@@ -370,7 +377,6 @@
 
   function renderStatus() {
     document.getElementById("scoreValue").textContent = String(game.score);
-    document.getElementById("pigValue").textContent = String(game.pigs);
     document.getElementById("deckValue").textContent = String(game.deck.length);
     document.getElementById("gameMessage").textContent = game.lastMessage;
     document.getElementById("drawPile").setAttribute(
@@ -618,17 +624,20 @@
   function findDropTarget(x, y) {
     var hit = document.elementFromPoint(x, y);
     var houseNode = findAncestorWithAttribute(hit, "data-house-id");
+    var pigNode = findAncestorWithAttribute(hit, "data-pig-index");
     var tableSection = document.getElementById("tableSection");
-    var pigArea = document.getElementById("pigArea");
     var drawPile = document.getElementById("drawPile");
     if (houseNode) {
       return { houseId: houseNode.getAttribute("data-house-id") };
     }
+    if (pigNode) {
+      if (dragState && dragState.kind === "hand") {
+        return { pigIndex: Number(pigNode.getAttribute("data-pig-index")) };
+      }
+      return null;
+    }
     if (isInside(hit, drawPile)) {
       return { discard: true };
-    }
-    if (isInside(hit, pigArea)) {
-      return null;
     }
     if (isInside(hit, tableSection)) {
       return { houseId: activeHouseId };
@@ -637,24 +646,38 @@
   }
 
   function updateDropHighlight(target) {
-    var houses = document.querySelectorAll(".house-target.is-drop-ready, .house-target.is-drop-invalid");
+    var dropTargets = document.querySelectorAll(
+      ".house-target.is-drop-ready, .house-target.is-drop-invalid, " +
+      ".pig-life-card.is-drop-ready, .pig-life-card.is-drop-invalid"
+    );
     var board = document.getElementById("houseBoard");
     var drawPile = document.getElementById("drawPile");
     var houseNode;
+    var pigNode;
     var targetHouse;
     var card;
     var materialDrag;
     var i;
     var j;
 
-    for (i = 0; i < houses.length; i += 1) {
-      houses[i].classList.remove("is-drop-ready");
-      houses[i].classList.remove("is-drop-invalid");
+    for (i = 0; i < dropTargets.length; i += 1) {
+      dropTargets[i].classList.remove("is-drop-ready");
+      dropTargets[i].classList.remove("is-drop-invalid");
     }
     board.classList.remove("is-drop-ready");
     drawPile.classList.remove("is-drop-ready");
     drawPile.classList.remove("is-drop-invalid");
     if (!target) {
+      return;
+    }
+    if (typeof target.pigIndex === "number") {
+      pigNode = document.querySelector(
+        '[data-pig-index="' + target.pigIndex + '"]'
+      );
+      if (pigNode) {
+        pigNode.classList.add(dragState && dragState.kind === "hand" &&
+          isWolfDrag(dragState.cardIds) ? "is-drop-ready" : "is-drop-invalid");
+      }
       return;
     }
     if (target.discard) {
@@ -880,6 +903,15 @@
         }
       } else if (target.discard) {
         applyCardDiscard(cardIds);
+      } else if (typeof target.pigIndex === "number") {
+        if (isWolfDrag(cardIds)) {
+          applyCardPlay(cardIds, null);
+        } else {
+          selectedCardIds = cardIds.slice(0);
+          game.lastMessage = "Only a wolf can be dropped on a pig to remove it.";
+          render();
+          document.getElementById("gameMessage").focus();
+        }
       } else {
         applyCardPlay(cardIds, target.houseId);
       }

@@ -226,17 +226,13 @@ button:focus-visible {
 }
 
 .table-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
-  align-items: start;
-  gap: clamp(12px, 2vw, 22px);
+  display: block;
 }
 
 .house-board {
   display: flex;
   min-height: 230px;
-  flex-wrap: wrap;
-  align-items: start;
+  align-items: stretch;
   gap: 20px;
   padding: 20px;
   border: 1px solid rgba(145, 53, 34, 0.12);
@@ -245,47 +241,22 @@ button:focus-visible {
   box-shadow: inset 0 2px 6px rgba(89, 39, 25, 0.08);
 }
 
-.pig-area {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: rgba(201, 145, 110, 0.2);
-}
-
-.pig-area h3 {
+.house-cards {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.pig-area h3 span {
-  display: inline-grid;
-  min-width: 1.6em;
-  height: 1.6em;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--paper-light);
-  background: var(--ink);
-  font-size: 0.8em;
-}
-
-.pig-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 0;
+  flex: 1 1 0;
+  flex-wrap: wrap;
   align-content: start;
-  gap: 8px;
+  align-items: start;
+  gap: 20px;
 }
 
 .pig-life-card {
   display: block;
-  width: 100%;
-  border: 0;
+  width: clamp(126px, 16vw, 168px);
+  flex: 0 0 auto;
+  border: 2px solid transparent;
+  border-radius: 5px;
   padding: 0;
   background: transparent;
   cursor: grab;
@@ -298,6 +269,11 @@ button:focus-visible {
   box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--paper-light);
 }
 
+.pig-life-card.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .pig-life-art {
   display: block;
   width: 100%;
@@ -305,11 +281,6 @@ button:focus-visible {
   border-radius: 4px;
   box-shadow: 0 4px 9px rgba(77, 32, 19, 0.2);
   object-fit: cover;
-}
-
-.pig-cards.is-disabled .pig-life-card {
-  cursor: not-allowed;
-  opacity: 0.5;
 }
 
 .protected-pig-card {
@@ -605,10 +576,6 @@ button:focus-visible {
   opacity: 0.94;
 }
 
-.drag-ghost-pig {
-  width: clamp(58px, 6vw, 78px) !important;
-}
-
 .drag-ghost-count {
   position: absolute;
   top: -9px;
@@ -627,6 +594,17 @@ button:focus-visible {
   border-color: var(--paper-light);
   box-shadow: 0 0 0 3px var(--ink), 0 0 24px rgba(255, 242, 207, 0.85);
   transform: translateY(-5px);
+}
+
+.pig-life-card.is-drop-ready {
+  box-shadow: 0 0 0 3px var(--paper-light), 0 0 0 6px var(--ink);
+  opacity: 1;
+  transform: translateY(-5px);
+}
+
+.pig-life-card.is-drop-invalid {
+  outline: 3px dashed var(--ink-dark);
+  outline-offset: 2px;
 }
 
 .house-target.is-drop-invalid {
@@ -851,24 +829,6 @@ button:disabled {
     padding: 14px;
   }
 
-  .table-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(132px, 170px);
-    gap: 12px;
-  }
-
-  .pig-area {
-    gap: 9px;
-    padding: 8px;
-  }
-
-  .pig-area h3 {
-    font-size: 1rem;
-  }
-
-  .pig-cards {
-    gap: 6px;
-  }
-
   .protected-pig-card {
     top: -8px;
     left: -10px;
@@ -877,6 +837,14 @@ button:disabled {
 
   .house-target {
     width: clamp(100px, 34vw, 132px);
+  }
+
+  .pig-life-card {
+    width: clamp(100px, 34vw, 132px);
+  }
+
+  .house-cards {
+    gap: 12px;
   }
 
   .hand-section {

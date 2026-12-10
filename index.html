@@ -50,11 +50,9 @@
             <p class="table-hint">Drop materials on an unfinished house. Drag an exposed pig onto a built house to protect it.</p>
           </div>
           <div class="table-layout">
-            <div id="houseBoard" class="house-board" aria-label="Houses" aria-live="polite"></div>
-            <aside id="pigArea" class="pig-area" aria-labelledby="pigHeading">
-              <h3 id="pigHeading">Exposed pigs <span id="pigValue" aria-live="polite">1</span></h3>
-              <div id="pigCards" class="pig-cards" aria-label="Exposed pig cards representing remaining lives"></div>
-            </aside>
+            <div id="houseBoard" class="house-board" aria-label="Houses and exposed pigs" aria-live="polite">
+              <div id="houseCards" class="house-cards" aria-label="Houses and exposed pig cards"></div>
+            </div>
           </div>
         </section>
 
@@ -116,9 +114,9 @@
           <li>Built houses show hitpoints: 1 for straw, 2 for sticks, or 3 for bricks. Hitpoints are visual for now; no damage mechanic uses them yet.</li>
           <li>You can select and play several matching material cards together, as long as they fit in the house.</li>
           <li>Select one card and choose Discard, or drag it onto the draw pile. It is shuffled back into the deck and your hand refills. Wolves must be played and cannot be discarded.</li>
-          <li>Drag an exposed pig from the pig area onto a built house to protect it. Each built house can protect one pig.</li>
+          <li>Drag an exposed pig card from the table onto a built house to protect it. Each built house can protect one pig.</li>
           <li>Drag a card onto a house, or onto the table to use the selected house. House and pig cards can be dropped on the table.</li>
-          <li>Wolves go into your hand. You must play a wolf before any other card; it takes one exposed pig, but pigs in built houses are safe.</li>
+          <li>Wolves go into your hand. You must play a wolf before any other card; drag it onto an exposed pig or use the play button. It takes one exposed pig, but pigs in built houses are safe.</li>
           <li>The run ends when no pigs remain, or when the deck is empty after resolving wolves in your hand.</li>
         </ul>
         <button id="rulesStartButton" class="primary-button" type="button">Start a new game</button>
