@@ -356,19 +356,21 @@
       image.setAttribute("draggable", "false");
       button.appendChild(image);
 
-      slots = element("span", "accessory-slots");
-      for (j = 0; j < cost; j += 1) {
-        slot = element("span", "accessory-slot");
-        if (j < accessory.slots.length) {
-          brickImage = element("img", "accessory-brick");
-          brickImage.src = PigsGame.cardImages.brick;
-          brickImage.alt = "Brick";
-          brickImage.setAttribute("draggable", "false");
-          slot.appendChild(brickImage);
+      if (!accessory.scored) {
+        slots = element("span", "accessory-slots");
+        for (j = 0; j < cost; j += 1) {
+          slot = element("span", "accessory-slot");
+          if (j < accessory.slots.length) {
+            brickImage = element("img", "accessory-brick");
+            brickImage.src = PigsGame.cardImages.brick;
+            brickImage.alt = "Brick";
+            brickImage.setAttribute("draggable", "false");
+            slot.appendChild(brickImage);
+          }
+          slots.appendChild(slot);
         }
-        slots.appendChild(slot);
+        button.appendChild(slots);
       }
-      button.appendChild(slots);
 
       caption = accessory.scored ?
         PigsGame.cardNames[accessory.type] + " · Scored · attach to a built house" :
@@ -480,7 +482,7 @@
     }
 
     if (card.type === "wolf") {
-      help.textContent = "Play the wolf before any other card. Drag it onto an exposed pig or use the play button.";
+      help.textContent = "Play the wolf before any other card. Drag it onto an exposed pig or built house, or select a house before playing it.";
       label = "Play wolf";
     } else if (card.type === "house") {
       help.textContent = "This adds a new house to your table.";
@@ -575,6 +577,7 @@
     var endSummary = document.getElementById("endSummary");
     var endArtwork = document.getElementById("endArtwork");
     endPanel.hidden = game.status === "playing";
+    endArtwork.hidden = game.status !== "lost" && game.status !== "won";
     if (game.status === "lost") {
       endArtwork.src = PigsGame.endImages.defeat;
       endArtwork.alt = "Defeat";
@@ -589,8 +592,6 @@
       endSummary.textContent = "The wolf attacked your house protected by a kettle and chimney. You scored " +
         game.finalScore + (game.finalScore === 1 ? " point." : " points.");
     } else if (game.status === "complete") {
-      endArtwork.src = PigsGame.endImages.victory;
-      endArtwork.alt = "Victory";
       endTitle.textContent = "The deck is empty";
       endSummary.textContent = "Your final score is " + game.finalScore +
         (game.finalScore === 1 ? " point." : " points.") +

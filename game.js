@@ -215,6 +215,8 @@
     var i;
     var hitpointIndex;
     var hitpointsLeft;
+    var hasKettle;
+    var hasChimney;
     var message;
 
     if (state.status !== "playing") {
@@ -242,9 +244,13 @@
         if (!house || !house.builtMaterial) {
           return { success: false, error: "Wolves can only attack built houses." };
         }
-        if (house.accessories &&
-            house.accessories.indexOf("kettle") >= 0 &&
-            house.accessories.indexOf("chimney") >= 0) {
+        hasKettle = false;
+        hasChimney = false;
+        for (i = 0; house.accessories && i < house.accessories.length; i += 1) {
+          hasKettle = hasKettle || house.accessories[i] === "kettle";
+          hasChimney = hasChimney || house.accessories[i] === "chimney";
+        }
+        if (hasKettle && hasChimney) {
           state.hand.splice(handIndex, 1);
           state.discardCount += 1;
           finish(state, "won",

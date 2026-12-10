@@ -442,8 +442,32 @@
     assert(result.success, "wolf attack should be accepted");
     assertEqual(state.status, "won", "game status");
     assertEqual(state.finalScore, 4, "final score");
-    assert(state.houses.indexOf(house) >= 0, "winning house remains intact");
+    assertEqual(state.houses[0], house, "winning house remains intact");
     assertEqual(house.hitPoints[0], true, "winning attack does not damage the house");
+  });
+
+  test("accessories on different houses do not trigger victory", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var house = state.houses[0];
+    house.builtMaterial = "stick";
+    house.hitPoints = [true, true];
+    house.accessories = ["chimney"];
+    state.houses.push({
+      id: "other-house",
+      slots: [],
+      builtMaterial: "straw",
+      hitPoints: [true],
+      protectedPigs: 0,
+      accessories: ["kettle"]
+    });
+    state.hand.push({ id: "test-wolf-split", type: "wolf" });
+
+    assert(PigsGame.playCard(state, "test-wolf-split", house.id).success,
+      "wolf should attack the house");
+    assertEqual(state.status, "playing", "split accessories do not win");
+    assertEqual(house.hitPoints[0], false, "normal attack damages the house");
   });
 
   test("adds houses and gains a pig when those cards are played", function () {
