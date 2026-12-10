@@ -52,20 +52,22 @@
     WScript.Echo("PASS " + name);
   }
 
-  test("creates the specified 40-card deck", function () {
+  test("creates the specified 45-card deck", function () {
     var deck = PigsGame.createDeck();
     var counts = {};
     var i;
     for (i = 0; i < deck.length; i += 1) {
       counts[deck[i].type] = (counts[deck[i].type] || 0) + 1;
     }
-    assertEqual(deck.length, 40, "deck size");
+    assertEqual(deck.length, 45, "deck size");
     assertEqual(counts.house, 4, "house count");
     assertEqual(counts.straw, 10, "straw count");
     assertEqual(counts.stick, 8, "stick count");
     assertEqual(counts.brick, 6, "brick count");
     assertEqual(counts.pig, 8, "pig count");
     assertEqual(counts.wolf, 4, "wolf count");
+    assertEqual(counts.kettle, 3, "kettle count");
+    assertEqual(counts.chimney, 2, "chimney count");
   });
 
   test("browser interface script parses", function () {
@@ -79,7 +81,7 @@
     assertEqual(state.houses.length, 1, "starting houses");
     assertEqual(state.pigs, 1, "starting pigs");
     assertEqual(state.hand.length, 4, "starting hand");
-    assertEqual(state.deck.length, 36, "remaining deck");
+    assertEqual(state.deck.length, 41, "remaining deck");
     assertEqual(state.status, "playing", "run status");
   });
 
@@ -339,6 +341,80 @@
       "consumed hitpoint should not be consumed twice");
     assert(!PigsGame.consumeHitpoint(state, state.houses[0].id, 2).success,
       "out-of-range hitpoint should be rejected");
+  });
+
+  test("scores kettle and chimney with bricks, then attaches scored cards", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["kettle", "chimney", "straw", "stick"])
+    });
+    var kettle;
+    var chimney;
+    var result;
+    var i;
+
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "kettle") {
+        kettle = state.hand[i];
+      } else if (state.hand[i].type === "chimney") {
+        chimney = state.hand[i];
+      }
+    }
+    assert(PigsGame.playCard(state, kettle.id).success, "kettle should be placed");
+    assert(PigsGame.playCard(state, chimney.id).success, "chimney should be placed");
+    assertEqual(state.accessories.length, 2, "placed accessories");
+    assert(!PigsGame.attachAccessory(state, kettle.id, state.houses[0].id).success,
+      "unscored accessories cannot be attached");
+
+    state.hand.push(
+      { id: "test-brick-1", type: "brick" },
+      { id: "test-brick-2", type: "brick" },
+      { id: "test-brick-3", type: "brick" }
+    );
+    result = PigsGame.playCards(state, ["test-brick-1"], kettle.id);
+    assert(result.success, "one brick should score a kettle");
+    result = PigsGame.playCards(state, ["test-brick-2", "test-brick-3"], chimney.id);
+    assert(result.success, "two bricks should score a chimney");
+    assert(state.accessories[0].scored, "kettle should be scored");
+    assert(state.accessories[1].scored, "chimney should be scored");
+    assertEqual(state.score, 0, "accessories should not award points");
+    assert(!PigsGame.attachAccessory(state, kettle.id, state.houses[0].id).success,
+      "accessories require a built house");
+
+    state.houses[0].builtMaterial = "straw";
+    state.houses[0].hitPoints = [true];
+    result = PigsGame.attachAccessory(state, kettle.id, state.houses[0].id);
+    assert(result.success, "scored kettle should attach to a built house");
+    assertEqual(state.houses[0].accessories[0], "kettle", "attached accessory");
+    assertEqual(state.accessories.length, 1, "attached kettle leaves the table");
+  });
+
+  test("wolves damage houses and expose protected pigs when a house is destroyed", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var house = state.houses[0];
+    var firstWolf = { id: "test-wolf-1", type: "wolf" };
+    var secondWolf = { id: "test-wolf-2", type: "wolf" };
+    var result;
+
+    house.builtMaterial = "stick";
+    house.hitPoints = [true, true];
+    house.protectedPigs = 1;
+    house.accessories = ["kettle", "chimney"];
+    state.pigs = 0;
+    state.hand.push(firstWolf, secondWolf);
+
+    result = PigsGame.playCard(state, firstWolf.id, house.id);
+    assert(result.success, "wolf should damage a built house");
+    assertEqual(house.hitPoints[0], false, "one hitpoint should be used");
+    assertEqual(house.hitPoints[1], true, "one hitpoint should remain");
+    assertEqual(state.pigs, 0, "protected pig stays safe until destruction");
+
+    result = PigsGame.playCard(state, secondWolf.id, house.id);
+    assert(result.success, "wolf should destroy the house on its last hitpoint");
+    assertEqual(state.houses.length, 0, "destroyed house leaves the board");
+    assertEqual(state.pigs, 1, "protected pig becomes exposed");
+    assertEqual(state.score, 0, "destroying a house does not roll back its score");
   });
 
   test("adds houses and gains a pig when those cards are played", function () {

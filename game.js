@@ -1,9 +1,10 @@
 (function (root) {
   "use strict";
 
-  var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf"];
+  var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf", "kettle", "chimney"];
   var POINTS = { straw: 1, stick: 2, brick: 4 };
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
+  var ACCESSORY_COSTS = { kettle: 1, chimney: 2 };
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
   var CARD_NAMES = {
     house: "House",
@@ -11,7 +12,9 @@
     stick: "Sticks",
     brick: "Bricks",
     pig: "Pig",
-    wolf: "Wolf"
+    wolf: "Wolf",
+    kettle: "Kettle",
+    chimney: "Chimney"
   };
   var CARD_IMAGES = {
     house: "cards/pigs_card_house.png",
@@ -20,7 +23,9 @@
     stick: "cards/pigs_card_stick.png",
     brick: "cards/pigs_card_brick.png",
     pig: "cards/pigs_card_pig.png",
-    wolf: "cards/pigs_card_wolf.png"
+    wolf: "cards/pigs_card_wolf.png",
+    kettle: "cards/pigs_card_kettle.png",
+    chimney: "cards/pigs_card_chimney.png"
   };
   var HITPOINT_IMAGES = {
     straw: "cards/hitpoint_straw.png",
@@ -40,7 +45,9 @@
       ["stick", 8],
       ["brick", 6],
       ["pig", 8],
-      ["wolf", 4]
+      ["wolf", 4],
+      ["kettle", 3],
+      ["chimney", 2]
     ];
     var deck = [];
     var i;
@@ -105,7 +112,8 @@
       slots: [],
       builtMaterial: null,
       hitPoints: [],
-      protectedPigs: 0
+      protectedPigs: 0,
+      accessories: []
     };
   }
 
@@ -159,6 +167,7 @@
       random: random,
       hand: [],
       houses: [createHouse("house-0")],
+      accessories: [],
       pigs: 1,
       score: 0,
       finalScore: null,
@@ -183,11 +192,23 @@
     return null;
   }
 
+  function findAccessory(state, accessoryId) {
+    var i;
+    for (i = 0; i < state.accessories.length; i += 1) {
+      if (state.accessories[i].id === accessoryId) {
+        return state.accessories[i];
+      }
+    }
+    return null;
+  }
+
   function playCard(state, cardId, houseId) {
     var handIndex = -1;
     var card;
     var house;
     var i;
+    var hitpointIndex;
+    var hitpointsLeft;
     var message;
 
     if (state.status !== "playing") {
@@ -210,6 +231,54 @@
     }
 
     if (card.type === "wolf") {
+      if (houseId !== null && houseId !== undefined) {
+        house = findHouse(state, houseId);
+        if (!house || !house.builtMaterial) {
+          return { success: false, error: "Wolves can only attack built houses." };
+        }
+        hitpointIndex = -1;
+        for (i = 0; i < house.hitPoints.length; i += 1) {
+          if (house.hitPoints[i]) {
+            hitpointIndex = i;
+            break;
+          }
+        }
+        if (hitpointIndex < 0) {
+          return { success: false, error: "That house has no hitpoints left." };
+        }
+
+        state.hand.splice(handIndex, 1);
+        state.discardCount += 1;
+        house.hitPoints[hitpointIndex] = false;
+        hitpointsLeft = 0;
+        for (i = 0; i < house.hitPoints.length; i += 1) {
+          if (house.hitPoints[i]) {
+            hitpointsLeft += 1;
+          }
+        }
+
+        if (hitpointsLeft === 0) {
+          if (house.protectedPigs > 0) {
+            state.pigs += house.protectedPigs;
+          }
+          for (i = 0; i < state.houses.length; i += 1) {
+            if (state.houses[i].id === house.id) {
+              state.houses.splice(i, 1);
+              break;
+            }
+          }
+          message = house.protectedPigs > 0 ?
+            "The wolf destroyed the house. Its pig is exposed." :
+            "The wolf destroyed the house.";
+        } else {
+          message = "The wolf damaged the house. " + hitpointsLeft +
+            " hitpoint" + (hitpointsLeft === 1 ? "" : "s") + " remain.";
+        }
+        state.lastMessage = message;
+        refillHand(state);
+        return { success: true, message: state.lastMessage };
+      }
+
       state.hand.splice(handIndex, 1);
       state.discardCount += 1;
       if (state.pigs > 0) {
@@ -236,6 +305,17 @@
       state.nextHouseNumber += 1;
       state.houses.push(house);
       message = "You added a new house to the table.";
+    } else if (ACCESSORY_COSTS[card.type] !== undefined) {
+      state.hand.splice(handIndex, 1);
+      state.accessories.push({
+        id: card.id,
+        type: card.type,
+        slots: [],
+        scored: false
+      });
+      message = "You placed a " + CARD_NAMES[card.type].toLowerCase() +
+        ". Add " + ACCESSORY_COSTS[card.type] + " brick" +
+        (ACCESSORY_COSTS[card.type] === 1 ? "" : "s") + " to score it.";
     } else if (card.type === "pig") {
       state.hand.splice(handIndex, 1);
       state.pigs += 1;
@@ -281,8 +361,9 @@
     return { success: true, message: state.lastMessage };
   }
 
-  function playCards(state, cardIds, houseId) {
+  function playCards(state, cardIds, targetId) {
     var house;
+    var accessory;
     var cards = [];
     var card;
     var cardType;
@@ -290,6 +371,7 @@
     var j;
     var slotsAvailable;
     var completed;
+    var requiredSlots;
     var message;
 
     if (state.status !== "playing") {
@@ -302,12 +384,16 @@
       return { success: false, error: "Select at least one material card." };
     }
 
-    house = findHouse(state, houseId);
-    if (!house) {
-      return { success: false, error: "Choose a house before playing materials." };
+    house = findHouse(state, targetId);
+    accessory = findAccessory(state, targetId);
+    if (!house && !accessory) {
+      return { success: false, error: "Choose a house or accessory before playing materials." };
     }
-    if (house.builtMaterial) {
+    if (house && house.builtMaterial) {
       return { success: false, error: "That house is already built." };
+    }
+    if (accessory && accessory.scored) {
+      return { success: false, error: "That accessory is already scored." };
     }
 
     for (i = 0; i < cardIds.length; i += 1) {
@@ -336,15 +422,20 @@
       cardType = cards[i].type;
     }
 
-    slotsAvailable = 3 - house.slots.length;
+    requiredSlots = house ? 3 : ACCESSORY_COSTS[accessory.type];
+    slotsAvailable = requiredSlots -
+      (house ? house.slots.length : accessory.slots.length);
     if (cardIds.length > slotsAvailable) {
       return {
         success: false,
-        error: "That house has room for only " + slotsAvailable + " more material card" +
+        error: "That target has room for only " + slotsAvailable + " more material card" +
           (slotsAvailable === 1 ? "" : "s") + "."
       };
     }
-    if (house.slots.length > 0 && house.slots[0] !== cardType) {
+    if (accessory && cardType !== "brick") {
+      return { success: false, error: "Only brick cards can score a kettle or chimney." };
+    }
+    if (house && house.slots.length > 0 && house.slots[0] !== cardType) {
       return {
         success: false,
         error: "A house needs three matching materials. Choose another house or card."
@@ -360,11 +451,16 @@
       }
     }
     for (i = 0; i < cards.length; i += 1) {
-      house.slots.push(cardType);
+      if (house) {
+        house.slots.push(cardType);
+      } else {
+        accessory.slots.push(cardType);
+      }
     }
 
-    completed = house.slots.length === 3;
-    if (completed) {
+    completed = house ? house.slots.length === 3 :
+      accessory.slots.length === requiredSlots;
+    if (completed && house) {
       state.score += POINTS[cardType];
       state.discardCount += 3;
       house.slots = [];
@@ -376,9 +472,18 @@
       message = MATERIAL_NAMES[cardType] + " house scored +" +
         POINTS[cardType] + " point" +
         (POINTS[cardType] === 1 ? "" : "s") + " and was built.";
-    } else {
+    } else if (completed) {
+      state.discardCount += requiredSlots;
+      accessory.scored = true;
+      message = CARD_NAMES[accessory.type] +
+        " scored. Choose a built house to attach it.";
+    } else if (house) {
       message = cards.length + " " + MATERIAL_NAMES[cardType] +
         " card" + (cards.length === 1 ? "" : "s") + " added to the house.";
+    } else {
+      message = cards.length + " brick card" +
+        (cards.length === 1 ? "" : "s") + " added to the " +
+        CARD_NAMES[accessory.type].toLowerCase() + ".";
     }
 
     state.lastMessage = message;
@@ -414,6 +519,41 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function attachAccessory(state, accessoryId, houseId) {
+    var accessory;
+    var house;
+    var i;
+
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before attaching an accessory." };
+    }
+    accessory = findAccessory(state, accessoryId);
+    if (!accessory || !accessory.scored) {
+      return { success: false, error: "Only a scored kettle or chimney can be attached." };
+    }
+    house = findHouse(state, houseId);
+    if (!house || !house.builtMaterial) {
+      return { success: false, error: "Choose a built house for the accessory." };
+    }
+
+    if (!house.accessories) {
+      house.accessories = [];
+    }
+    house.accessories.push(accessory.type);
+    for (i = 0; i < state.accessories.length; i += 1) {
+      if (state.accessories[i].id === accessoryId) {
+        state.accessories.splice(i, 1);
+        break;
+      }
+    }
+    state.lastMessage = "The " + CARD_NAMES[accessory.type].toLowerCase() +
+      " was attached to the house.";
+    return { success: true, message: state.lastMessage };
+  }
+
   function consumeHitpoint(state, houseId, hitpointIndex) {
     var house;
     if (state.status !== "playing") {
@@ -439,6 +579,8 @@
   root.PigsGame = {
     cardImages: CARD_IMAGES,
     cardNames: CARD_NAMES,
+    accessoryCosts: ACCESSORY_COSTS,
+    attachAccessory: attachAccessory,
     createDeck: createDeck,
     consumeHitpoint: consumeHitpoint,
     discardCard: discardCard,

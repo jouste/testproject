@@ -323,6 +323,83 @@ button:focus-visible {
   cursor: default;
 }
 
+.accessory-target {
+  position: relative;
+  width: clamp(126px, 16vw, 168px);
+  flex: 0 0 auto;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  padding: 0 0 30px;
+  color: var(--ink);
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.accessory-target:hover {
+  transform: translateY(-3px);
+}
+
+.accessory-target.is-active,
+.accessory-target.is-selected {
+  border-color: var(--paper-light);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.accessory-target:disabled {
+  cursor: default;
+}
+
+.accessory-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 168 / 250;
+  border-radius: 3px;
+  box-shadow: 0 5px 12px rgba(77, 32, 19, 0.2);
+  object-fit: cover;
+}
+
+.accessory-slots {
+  position: absolute;
+  right: 17%;
+  bottom: 7%;
+  left: 17%;
+  display: flex;
+  height: 21%;
+  justify-content: center;
+  gap: 4%;
+  pointer-events: none;
+}
+
+.accessory-slot {
+  display: flex;
+  width: 29%;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.accessory-brick {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.accessory-target.is-drop-ready {
+  border-color: var(--paper-light);
+  box-shadow: 0 0 0 3px var(--ink), 0 0 24px rgba(255, 242, 207, 0.85);
+  transform: translateY(-5px);
+}
+
+.accessory-target.is-drop-invalid {
+  outline: 3px dashed var(--ink-dark);
+  outline-offset: 2px;
+}
+
 .house-face {
   position: relative;
   display: block;
@@ -833,6 +910,25 @@ button:disabled {
     top: -8px;
     left: -10px;
     width: clamp(44px, 14vw, 58px);
+  }
+
+  .house-accessories {
+    position: absolute;
+    top: -10px;
+    right: -14px;
+    z-index: 2;
+    display: flex;
+    gap: 3px;
+    pointer-events: none;
+  }
+
+  .house-accessory-art {
+    width: clamp(48px, 5vw, 64px);
+    aspect-ratio: 168 / 250;
+    border: 2px solid var(--paper-light);
+    border-radius: 4px;
+    box-shadow: 0 4px 10px rgba(77, 32, 19, 0.35);
+    object-fit: cover;
   }
 
   .house-target {
