@@ -4,6 +4,7 @@
   var titleScreen = document.getElementById("titleScreen");
   var gameScreen = document.getElementById("gameScreen");
   var newGameButton = document.getElementById("newGameButton");
+  var continueButton = document.getElementById("continueButton");
   var rulesButton = document.getElementById("rulesButton");
   var rulesDialog = document.getElementById("rulesDialog");
   var closeRulesButton = document.getElementById("closeRulesButton");
@@ -27,6 +28,61 @@
   var suppressClickPigIndex = null;
   var suppressClickAccessoryId = null;
   var suppressClickUntil = 0;
+  var saveKey = "pigs.savedGame.v1";
+  var savedGame = null;
+  var saveFailed = false;
+
+  function showSaveNotice(message) {
+    var titleNotice = document.getElementById("titleSaveNotice");
+    var gameNotice = document.getElementById("gameSaveNotice");
+    var endNotice = document.getElementById("endSaveNotice");
+    titleNotice.textContent = message;
+    gameNotice.textContent = message;
+    endNotice.textContent = message;
+    titleNotice.hidden = !message;
+    gameNotice.hidden = !message;
+    endNotice.hidden = !message;
+  }
+
+  function readSavedGame() {
+    var text = window.localStorage.getItem(saveKey);
+    var saved;
+    if (text === null) {
+      return null;
+    }
+    saved = JSON.parse(text);
+    if (!saved || saved.version !== 1) {
+      throw new Error("Unsupported saved game version.");
+    }
+    return PigsGame.restoreGame(saved.game);
+  }
+
+  function refreshSavedGame() {
+    try {
+      savedGame = readSavedGame();
+      continueButton.hidden = !savedGame;
+      if (!saveFailed) {
+        showSaveNotice("");
+      }
+    } catch (error) {
+      console.error("Could not load the saved game:", error);
+      savedGame = null;
+      continueButton.hidden = true;
+      showSaveNotice("Could not load saved progress. Browser storage may be unavailable or the save may be invalid.");
+    }
+  }
+
+  function saveGame() {
+    try {
+      window.localStorage.setItem(saveKey, JSON.stringify({ version: 1, game: game }));
+      saveFailed = false;
+      showSaveNotice("");
+    } catch (error) {
+      console.error("Could not save the game:", error);
+      saveFailed = true;
+      showSaveNotice("Could not save recent progress. Continue will use the last saved game; check your browser storage settings.");
+    }
+  }
 
   function element(tagName, className, text) {
     var node = document.createElement(tagName);
@@ -40,6 +96,7 @@
   }
 
   function showTitle() {
+    refreshSavedGame();
     titleScreen.hidden = false;
     gameScreen.hidden = true;
     newGameButton.focus();
@@ -51,7 +108,26 @@
   }
 
   function startNewGame() {
+    if ((game && game.status === "playing" || savedGame && savedGame.status === "playing") &&
+        !window.confirm("Start a new game? Your saved progress will be replaced.")) {
+      return;
+    }
     game = PigsGame.startGame();
+    savedGame = null;
+    saveGame();
+    openGame();
+  }
+
+  function continueGame() {
+    refreshSavedGame();
+    if (!savedGame) {
+      return;
+    }
+    game = savedGame;
+    openGame();
+  }
+
+  function openGame() {
     selectedCardIds = [];
     selectedPigIndex = null;
     selectedAccessoryId = null;
@@ -802,6 +878,7 @@
       if (game.houses.length > 0 && !activeHouse()) {
         activeHouseId = game.houses[0].id;
       }
+      saveGame();
     }
     render();
     if (game.status === "playing") {
@@ -828,6 +905,7 @@
       selectedCardIds = [];
       selectedPigIndex = null;
       wolfTargetHouseId = null;
+      saveGame();
     }
     render();
     if (game.status === "playing") {
@@ -849,6 +927,7 @@
       selectedAccessoryId = null;
       activeAccessoryId = null;
       wolfTargetHouseId = null;
+      saveGame();
     }
     render();
     document.getElementById("gameMessage").focus();
@@ -865,6 +944,7 @@
       selectedAccessoryId = null;
       selectedCardIds = [];
       selectedPigIndex = null;
+      saveGame();
     }
     render();
     document.getElementById("gameMessage").focus();
@@ -1292,6 +1372,7 @@
   }
 
   newGameButton.addEventListener("click", startNewGame);
+  continueButton.addEventListener("click", continueGame);
   rulesStartButton.addEventListener("click", function () {
     closeRules();
     startNewGame();

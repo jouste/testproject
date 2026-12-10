@@ -111,6 +111,13 @@ button:focus-visible {
   text-align: center;
 }
 
+.save-notice {
+  color: var(--ink-dark);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+
 .game-screen {
   position: relative;
   min-height: 100vh;

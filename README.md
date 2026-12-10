@@ -6,6 +6,8 @@ A single-player card game built around the artwork in `cards/`. The game runs di
 
 Open `index.html` in a browser. Choose **New game** to start with one house, one pig, and four cards.
 
+Your progress is saved automatically in this browser on this device after each move. Choose **Continue** on the title screen to resume, even after closing the browser. Starting a new game replaces the existing save. Clearing browser data removes it; local storage must be available.
+
 The draw pile and remaining-card count appear beside your hand. Your hand refills automatically after each play.
 
 Your exposed lives are shown as full pig cards alongside the houses on the same board. Drag one onto a built house to protect it from wolves; each built house protects one pig.

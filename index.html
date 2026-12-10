@@ -15,10 +15,12 @@
         <img src="cards/pigs_titlescreen.png" alt="The Pigs title artwork, with a little house beside the title">
       </div>
       <div class="title-actions">
+        <button id="continueButton" class="primary-button" type="button" hidden>Continue</button>
         <button id="newGameButton" class="primary-button" type="button">New game</button>
         <button id="rulesButton" class="secondary-button" type="button">How to play</button>
       </div>
       <p class="title-caption">Build your houses. Watch for wolves.</p>
+      <p id="titleSaveNotice" class="save-notice" role="status" hidden></p>
     </main>
 
     <main id="gameScreen" class="game-screen" hidden>
@@ -89,6 +91,7 @@
         </section>
 
         <p id="gameMessage" class="game-message" role="status" aria-live="polite" tabindex="-1"></p>
+        <p id="gameSaveNotice" class="save-notice" role="status" hidden></p>
       </div>
 
       <section id="endPanel" class="end-panel" aria-live="assertive" hidden>
@@ -97,6 +100,7 @@
           <img id="endArtwork" class="end-artwork" alt="">
           <h2 id="endTitle" tabindex="-1">Run complete</h2>
           <p id="endSummary"></p>
+          <p id="endSaveNotice" class="save-notice" role="status" hidden></p>
           <button id="endRestartButton" class="primary-button" type="button">Restart</button>
           <button id="endMenuButton" class="secondary-button" type="button">Title screen</button>
         </div>

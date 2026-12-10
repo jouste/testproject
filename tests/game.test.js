@@ -85,6 +85,36 @@
     assertEqual(state.status, "playing", "run status");
   });
 
+  test("restores game state and the random source needed to discard", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
+    });
+    var card = state.hand[0];
+    var deckSize = state.deck.length;
+    state.houses[0].slots.push("straw");
+    state.accessories.push({ id: "saved-kettle", type: "kettle", slots: ["brick"], scored: true });
+    state.random = null;
+    state = PigsGame.restoreGame(state);
+    assertEqual(state.houses[0].slots[0], "straw", "house progress is preserved");
+    assert(state.accessories[0].scored, "scored accessory is preserved");
+    assertEqual(state.deck.length, deckSize, "deck is preserved");
+    assert(PigsGame.discardCard(state, card.id).success, "restored game can shuffle a discard");
+  });
+
+  test("rejects malformed saved game data", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
+    });
+    var rejected = false;
+    state.houses[0].hitPoints = null;
+    try {
+      PigsGame.restoreGame(state);
+    } catch (error) {
+      rejected = true;
+    }
+    assert(rejected, "invalid saved house should be rejected");
+  });
+
   test("discards one card into the shuffled deck and refills the hand", function () {
     var randomCalls = 0;
     var state = PigsGame.startGame({

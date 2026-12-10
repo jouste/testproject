@@ -188,6 +188,76 @@
     return state;
   }
 
+  function restoreGame(state) {
+    var i;
+    var j;
+    var card;
+    var house;
+    var accessory;
+    var cards;
+    if (!state || state.status !== "playing" && state.status !== "won" &&
+        state.status !== "lost" && state.status !== "complete" ||
+        Object.prototype.toString.call(state.deck) !== "[object Array]" ||
+        Object.prototype.toString.call(state.hand) !== "[object Array]" ||
+        Object.prototype.toString.call(state.houses) !== "[object Array]" ||
+        Object.prototype.toString.call(state.accessories) !== "[object Array]" ||
+        typeof state.pigs !== "number" || typeof state.score !== "number" ||
+        typeof state.discardCount !== "number" || typeof state.wolvesDrawn !== "number" ||
+        typeof state.nextHouseNumber !== "number" || typeof state.lastMessage !== "string" ||
+        (state.status !== "playing" && typeof state.finalScore !== "number")) {
+      throw new Error("The saved game has an invalid format.");
+    }
+    cards = state.deck.concat(state.hand);
+    for (i = 0; i < cards.length; i += 1) {
+      card = cards[i];
+      if (!card || typeof card.id !== "string" || !CARD_NAMES[card.type]) {
+        throw new Error("The saved game contains an invalid card.");
+      }
+    }
+    for (i = 0; i < state.houses.length; i += 1) {
+      house = state.houses[i];
+      if (!house || typeof house.id !== "string" ||
+          Object.prototype.toString.call(house.slots) !== "[object Array]" ||
+          Object.prototype.toString.call(house.hitPoints) !== "[object Array]" ||
+          Object.prototype.toString.call(house.accessories) !== "[object Array]" ||
+          typeof house.protectedPigs !== "number" ||
+          (house.builtMaterial !== null && HITPOINTS[house.builtMaterial] === undefined)) {
+        throw new Error("The saved game contains an invalid house.");
+      }
+      for (j = 0; j < house.slots.length; j += 1) {
+        if (POINTS[house.slots[j]] === undefined) {
+          throw new Error("The saved game contains an invalid house material.");
+        }
+      }
+      for (j = 0; j < house.hitPoints.length; j += 1) {
+        if (typeof house.hitPoints[j] !== "boolean") {
+          throw new Error("The saved game contains an invalid hitpoint.");
+        }
+      }
+      for (j = 0; j < house.accessories.length; j += 1) {
+        if (ACCESSORY_COSTS[house.accessories[j]] === undefined) {
+          throw new Error("The saved game contains an invalid attached accessory.");
+        }
+      }
+    }
+    for (i = 0; i < state.accessories.length; i += 1) {
+      accessory = state.accessories[i];
+      if (!accessory || typeof accessory.id !== "string" ||
+          ACCESSORY_COSTS[accessory.type] === undefined ||
+          Object.prototype.toString.call(accessory.slots) !== "[object Array]" ||
+          typeof accessory.scored !== "boolean") {
+        throw new Error("The saved game contains an invalid accessory.");
+      }
+      for (j = 0; j < accessory.slots.length; j += 1) {
+        if (accessory.slots[j] !== "brick") {
+          throw new Error("The saved game contains an invalid accessory material.");
+        }
+      }
+    }
+    state.random = Math.random;
+    return state;
+  }
+
   function findHouse(state, houseId) {
     var i;
     for (i = 0; i < state.houses.length; i += 1) {
@@ -612,6 +682,7 @@
     playCards: playCards,
     protectPig: protectPig,
     points: POINTS,
+    restoreGame: restoreGame,
     startGame: startGame
   };
 }(typeof window !== "undefined" ? window : this));
