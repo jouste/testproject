@@ -288,7 +288,7 @@ button:focus-visible {
   top: -10px;
   left: -14px;
   z-index: 2;
-  width: clamp(58px, 6vw, 78px);
+  width: var(--attached-card-width);
   aspect-ratio: 168 / 250;
   border: 2px solid var(--paper-light);
   border-radius: 4px;
@@ -298,6 +298,7 @@ button:focus-visible {
 }
 
 .house-target {
+  --attached-card-width: clamp(58px, 6vw, 78px);
   position: relative;
   width: clamp(126px, 16vw, 168px);
   flex: 0 0 auto;
@@ -403,6 +404,28 @@ button:focus-visible {
 .house-face {
   position: relative;
   display: block;
+}
+
+.house-accessories {
+  position: absolute;
+  top: -10px;
+  right: -14px;
+  z-index: 2;
+  display: flex;
+  pointer-events: none;
+}
+
+.house-accessory-art {
+  width: var(--attached-card-width);
+  aspect-ratio: 168 / 250;
+  border: 2px solid var(--paper-light);
+  border-radius: 4px;
+  box-shadow: 0 4px 10px rgba(77, 32, 19, 0.35);
+  object-fit: cover;
+}
+
+.house-accessory-art + .house-accessory-art {
+  margin-left: calc(var(--attached-card-width) * -0.5);
 }
 
 .house-art {
@@ -919,29 +942,15 @@ button:disabled {
   .protected-pig-card {
     top: -8px;
     left: -10px;
-    width: clamp(44px, 14vw, 58px);
   }
 
   .house-accessories {
-    position: absolute;
-    top: -10px;
-    right: -14px;
-    z-index: 2;
-    display: flex;
-    gap: 3px;
-    pointer-events: none;
-  }
-
-  .house-accessory-art {
-    width: clamp(48px, 5vw, 64px);
-    aspect-ratio: 168 / 250;
-    border: 2px solid var(--paper-light);
-    border-radius: 4px;
-    box-shadow: 0 4px 10px rgba(77, 32, 19, 0.35);
-    object-fit: cover;
+    top: -8px;
+    right: -10px;
   }
 
   .house-target {
+    --attached-card-width: clamp(44px, 14vw, 58px);
     width: clamp(100px, 34vw, 132px);
   }
 
