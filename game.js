@@ -366,7 +366,7 @@
           state.discardCount += 1;
           finish(state, "won",
             "The wolf attacked a house with a kettle and chimney. You win!");
-          return { success: true, message: state.lastMessage };
+          return { success: true, message: state.lastMessage, wolfDestroyedCard: false };
         }
         hitpointIndex = -1;
         for (i = 0; i < house.hitPoints.length; i += 1) {
@@ -408,7 +408,7 @@
         }
         state.lastMessage = message;
         refillHand(state, true);
-        return { success: true, message: state.lastMessage };
+        return { success: true, message: state.lastMessage, wolfDestroyedCard: hitpointsLeft === 0 };
       }
 
       state.hand.splice(handIndex, 1);
@@ -419,13 +419,13 @@
       }
       if (state.pigs === 0 && protectedPigCount(state) === 0 && state.boars === 0) {
         finish(state, "lost", "A wolf took your last unprotected pig. Your run is over.");
-        return { success: true, message: state.lastMessage };
+        return { success: true, message: state.lastMessage, wolfDestroyedCard: pigTaken };
       }
       state.lastMessage = pigTaken ?
         "You played the wolf. It took one unprotected pig." :
         "You played the wolf. Your protected pigs and boars are safe.";
       refillHand(state, true);
-      return { success: true, message: state.lastMessage };
+      return { success: true, message: state.lastMessage, wolfDestroyedCard: pigTaken };
     }
 
     if (POINTS[card.type] !== undefined) {

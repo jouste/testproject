@@ -682,18 +682,21 @@
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
     });
+    var result;
     state.accessories.push({ id: "ready-feed", type: "feed", slots: ["straw"], scored: true });
     state.hand.push({ id: "wolf-before-feed", type: "wolf" });
     assert(!PigsGame.feedPig(state, "ready-feed").success, "wolf blocks feeding");
     state.pigs = 1;
     state.boars = 1;
-    assert(PigsGame.playCard(state, "wolf-before-feed").success, "wolf takes exposed pig");
+    result = PigsGame.playCard(state, "wolf-before-feed");
+    assert(result.success && result.wolfDestroyedCard, "taking a pig reports a destroyed card");
     assertEqual(state.pigs, 0, "exposed pig was taken");
     assertEqual(state.boars, 1, "boar remains safe");
     assertEqual(state.status, "playing", "boar keeps the run alive");
     assert(!PigsGame.feedPig(state, "ready-feed").success, "no exposed pig to feed");
     state.hand.push({ id: "wolf-against-boar", type: "wolf" });
-    assert(PigsGame.playCard(state, "wolf-against-boar").success, "wolf can still be played");
+    result = PigsGame.playCard(state, "wolf-against-boar");
+    assert(result.success && !result.wolfDestroyedCard, "wolf can play without destroying a boar");
     assertEqual(state.boars, 1, "wolf cannot remove a boar");
     assertEqual(state.status, "playing", "run continues with a boar");
   });
@@ -739,12 +742,14 @@
 
     result = PigsGame.playCard(state, firstWolf.id, house.id);
     assert(result.success, "wolf should damage a built house");
+    assert(!result.wolfDestroyedCard, "nonfatal damage does not destroy a card");
     assertEqual(house.hitPoints[0], false, "one hitpoint should be used");
     assertEqual(house.hitPoints[1], true, "one hitpoint should remain");
     assertEqual(state.pigs, 0, "protected pig stays safe until destruction");
 
     result = PigsGame.playCard(state, secondWolf.id, house.id);
     assert(result.success, "wolf should destroy the house on its last hitpoint");
+    assert(result.wolfDestroyedCard, "destroyed house reports a destroyed card");
     assertEqual(state.houses.length, 0, "destroyed house leaves the board");
     assertEqual(state.pigs, 1, "protected pig becomes exposed");
     assertEqual(state.score, 0, "destroying a house does not roll back its score");
@@ -773,6 +778,7 @@
 
     result = PigsGame.playCard(state, wolf.id, house.id);
     assert(result.success, "wolf attack should be accepted");
+    assert(!result.wolfDestroyedCard, "winning attack does not destroy a card");
     assertEqual(state.status, "won", "game status");
     assertEqual(state.finalScore, 4, "final score");
     assertEqual(state.houses[0], house, "winning house remains intact");
@@ -856,6 +862,7 @@
     assertEqual(state.houses[0].slots.length, 0, "house after blocked play");
     result = PigsGame.playCard(state, wolfCard.id);
     assert(result.success, "wolf should play");
+    assert(result.wolfDestroyedCard, "losing the final pig reports a destroyed card");
     assertEqual(state.pigs, 0, "remaining pigs");
     assertEqual(state.status, "lost", "run status");
   });

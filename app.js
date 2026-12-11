@@ -113,6 +113,7 @@
 
   function showTitle() {
     cancelScheduledDeal();
+    gameScreen.classList.remove("is-wolf-impact");
     refreshSavedGame();
     titleScreen.hidden = false;
     gameScreen.hidden = true;
@@ -130,6 +131,7 @@
       return;
     }
     cancelScheduledDeal();
+    gameScreen.classList.remove("is-wolf-impact");
     game = PigsGame.startGame();
     savedGame = null;
     saveGame();
@@ -963,6 +965,11 @@
       saveGame();
     }
     render();
+    if (result.success && result.wolfDestroyedCard) {
+      gameScreen.classList.remove("is-wolf-impact");
+      void gameScreen.offsetWidth;
+      gameScreen.classList.add("is-wolf-impact");
+    }
     if (game.status === "playing") {
       document.getElementById("gameMessage").focus();
     } else {
@@ -1551,6 +1558,12 @@
   discardHandButton.addEventListener("click", discardHand);
   viewDeckButton.addEventListener("click", showDeck);
   closeDeckButton.addEventListener("click", closeDeck);
+  gameScreen.addEventListener("animationend", function (event) {
+    if (event.target.classList.contains("game-content") &&
+        event.animationName === "wolf-impact") {
+      gameScreen.classList.remove("is-wolf-impact");
+    }
+  });
   document.addEventListener("pointermove", onPointerMove, true);
   document.addEventListener("pointerup", onPointerUp, true);
   document.addEventListener("pointercancel", onPointerCancel, true);

@@ -1,0 +1,64 @@
+# Pigs: project context
+
+This file records the current design and decisions for future work. Check the
+code and [README](README.md) when changing rules; update this summary when a
+decision changes.
+
+## Project
+
+- Pigs is a single-player card game for desktop and mobile, built with plain
+  HTML, CSS, and JavaScript. Open `index.html` directly; there is no build step
+  or external dependency.
+- The creator supplies the artwork in `cards/`, including title and play-screen
+  references. Preserve those assets and use the supplied card art.
+- An installable progressive web app was an initial goal, but a manifest and
+  service worker have not been implemented.
+- `game.js` owns game state and rules; `app.js` handles rendering, input,
+  dealing timers, and saving; `styles.css` handles layout and visual effects;
+  `index.html` provides the screens and rules dialog.
+- Windows rule tests run with `cscript //nologo tests\game.test.js`. The test
+  runner uses Windows JScript, so keep `game.js` compatible with its older
+  JavaScript support. Browser-specific UI code may use modern JavaScript.
+
+## Rules and deck
+
+- A new game starts with one house, three exposed pigs, and a hand of four.
+  The shuffled 55-card deck contains 4 houses, 11 straw, 9 sticks, 8 bricks,
+  8 pigs, 6 wolves, 3 kettles, 2 chimneys, and 4 feed.
+- A house scores using three matching materials. Straw scores 1 point and
+  gives 1 hitpoint; stick scores 2 and gives 2; brick scores 4 and gives 3.
+  Matching resource cards can be played together if they fit.
+- A played pig adds a life. Exposed pigs appear as regular table cards and can
+  be moved into a built house, one pig per house. A destroyed house exposes its
+  pig and loses its attached accessories.
+- Wolves in hand must be played before other cards or table actions. A wolf can
+  remove one exposed pig or hit a built house for 1 hitpoint; the house is
+  destroyed at zero. If no pig is exposed, an untargeted wolf cannot harm
+  protected pigs or boars. Losing the last pig and boar ends the run.
+- A kettle costs 1 brick and a chimney costs 2 sticks. Score each separately,
+  then attach it to a built house; they award no points and appear as small
+  cards on the house. A wolf attacking a house with both wins the game. Older
+  unfinished chimneys retain credit for previously supplied bricks.
+- Feed costs 1 straw and scores 1 point. Move an exposed pig onto scored feed
+  to make a boar; the feed is discarded after one use. Boars remain exposed
+  on the table, count as surviving lives, and are immune to wolves.
+- When the draw pile becomes empty, resolve wolves in hand before ending the
+  run with its final score. Victory and defeat use the supplied end artwork.
+
+## Interaction and persistence decisions
+
+- Support pointer dragging and click-based alternatives on desktop and mobile.
+  The hand is fanned, selected cards brighten, and dragged cards grow by 10%.
+  A wolf destroying a house or removing a pig shakes the screen for 500 ms;
+  respect reduced-motion settings.
+- Players discard the whole hand, not individual cards. The cards are shuffled
+  back into the draw pile, then four are drawn; the same cards may reappear.
+  Discarding is disabled while a wolf is held.
+- The deck viewer shows every remaining draw-pile card grouped by type,
+  without revealing draw order.
+- Draw cards individually, 500 ms apart. After playing a card, wait 1.5 seconds
+  before the first replacement. Block game actions during a deal.
+- Progress is saved in browser local storage and can be continued later.
+  Preserve existing saves and deck contents when rules or the deck change;
+  `restoreGame` migrates older save fields. Save each deal step so an interrupted
+  deal can resume. New games confirm before replacing an unfinished save.
