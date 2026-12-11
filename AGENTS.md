@@ -39,7 +39,10 @@ decision changes.
   `tableCardCount`: houses, unattached accessories, exposed pigs, and boars.
   Protected pigs and attached accessories are not counted. Table cards cannot
   be played at the limit (`TABLE_FULL_MESSAGE`), but materials can still go to
-  houses. Clearing a scored item frees a slot.
+  houses. Clearing a scored item frees a slot. A full table of unbuildable
+  cards can stall until a wolf or drawn card frees a slot; this is accepted.
+- Points come only from clearing. A built house left uncleared when the run
+  ends scores nothing.
 - A played pig adds a life. Exposed pigs appear as regular table cards and can
   be moved into a built house. A built house holds up to its material's cost in
   pigs and attached accessories combined: straw 1, stick 2, brick 3. A destroyed house exposes its
