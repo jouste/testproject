@@ -982,6 +982,26 @@
     assertEqual(state.status, "playing", "protected pig keeps run alive");
   });
 
+  test("houses hold only as many pigs and accessories as their material allows", function () {
+    var state = PigsGame.startGame({
+      deck: ["straw", "stick", "straw", "stick", "straw", "stick", "straw", "stick"]
+    });
+    var house = state.houses[0];
+
+    house.builtMaterial = "brick";
+    house.hitPoints = [true, true, true];
+    state.pigs = 3;
+    state.accessories.push({ id: "kettle-1", type: "kettle", scored: true, slots: [] });
+    state.accessories.push({ id: "chimney-1", type: "chimney", scored: true, slots: [] });
+    assert(PigsGame.protectPig(state, house.id).success, "first pig should fit");
+    assert(PigsGame.protectPig(state, house.id).success, "second pig should fit");
+    assert(PigsGame.attachAccessory(state, "kettle-1", house.id).success, "accessory should fit");
+    assert(!PigsGame.protectPig(state, house.id).success, "brick house should reject a fourth occupant");
+    assert(!PigsGame.attachAccessory(state, "chimney-1", house.id).success, "brick house should reject an accessory");
+    assertEqual(state.pigs, 1, "rejected pig stays exposed");
+    assertEqual(state.accessories.length, 1, "rejected accessory stays on the table");
+  });
+
   test("resolves wolves before ending a run with an empty deck", function () {
     var state = PigsGame.startGame({
       deck: ["wolf", "straw", "pig", "brick", "stick", "straw"]

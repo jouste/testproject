@@ -457,7 +457,8 @@
             }
           }
           message = house.protectedPigs > 0 ?
-            "The wolf destroyed the house. Its pig is exposed." :
+            "The wolf destroyed the house. Its " +
+              (house.protectedPigs === 1 ? "pig is" : "pigs are") + " exposed." :
             "The wolf destroyed the house.";
         } else {
           message = "The wolf damaged the house. " + hitpointsLeft +
@@ -685,6 +686,11 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function houseHasRoom(house) {
+    var occupied = (house.protectedPigs || 0) + (house.accessories ? house.accessories.length : 0);
+    return occupied < (house.builtMaterial ? HOUSE_COSTS[house.builtMaterial] : 0);
+  }
+
   function protectPig(state, houseId) {
     var house;
     if (state.status !== "playing") {
@@ -703,15 +709,15 @@
     if (!house.builtMaterial) {
       return { success: false, error: "Only a built house can protect a pig." };
     }
-    if (house.protectedPigs > 0) {
-      return { success: false, error: "This house already protects a pig." };
+    if (!houseHasRoom(house)) {
+      return { success: false, error: "This house has no room for another pig or accessory." };
     }
     if (state.pigs === 0) {
       return { success: false, error: "There are no unprotected pigs to move." };
     }
 
     state.pigs -= 1;
-    house.protectedPigs = 1;
+    house.protectedPigs += 1;
     state.lastMessage = "A pig is safe in this built house.";
     return { success: true, message: state.lastMessage };
   }
@@ -737,6 +743,9 @@
     house = findHouse(state, houseId);
     if (!house || !house.builtMaterial) {
       return { success: false, error: "Choose a built house for the accessory." };
+    }
+    if (!houseHasRoom(house)) {
+      return { success: false, error: "This house has no room for another pig or accessory." };
     }
 
     if (!house.accessories) {
@@ -827,6 +836,7 @@
     hitpointImages: HITPOINT_IMAGES,
     hitpoints: HITPOINTS,
     houseCosts: HOUSE_COSTS,
+    houseHasRoom: houseHasRoom,
     boarHitpoints: BOAR_HITPOINTS,
     playCard: playCard,
     playCards: playCards,

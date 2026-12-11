@@ -355,6 +355,7 @@
     var hitpoints;
     var hitpointImage;
     var protectedPigImage;
+    var protectedPigTray;
     var accessoryTray;
     var accessoryImage;
     var accessoryNames;
@@ -443,11 +444,15 @@
       button.appendChild(face);
 
       if (house.protectedPigs > 0) {
-        protectedPigImage = element("img", "protected-pig-card");
-        protectedPigImage.src = PigsGame.cardImages.pig;
-        protectedPigImage.alt = "Protected pig";
-        protectedPigImage.setAttribute("draggable", "false");
-        button.appendChild(protectedPigImage);
+        protectedPigTray = element("span", "protected-pigs");
+        for (j = 0; j < house.protectedPigs; j += 1) {
+          protectedPigImage = element("img", "protected-pig-card");
+          protectedPigImage.src = PigsGame.cardImages.pig;
+          protectedPigImage.alt = "Protected pig";
+          protectedPigImage.setAttribute("draggable", "false");
+          protectedPigTray.appendChild(protectedPigImage);
+        }
+        button.appendChild(protectedPigTray);
       }
 
       stateText = house.builtMaterial ?
@@ -457,7 +462,7 @@
           "Ready for materials" :
           house.slots.length + " of " + houseCostFor(house, null) + " " + materialName(house.slots[0]) + " cards");
       if (house.protectedPigs > 0) {
-        stateText += " · pig safe";
+        stateText += " · " + house.protectedPigs + (house.protectedPigs === 1 ? " pig" : " pigs") + " safe";
       }
       if (accessoryNames.length > 0) {
         stateText += " · " + accessoryNames.join(", ");
@@ -1318,7 +1323,7 @@
         }
         if (dragState && dragState.kind === "pig") {
           if (!targetHouse || !targetHouse.builtMaterial ||
-              targetHouse.protectedPigs > 0 || game.pigs === 0 || mustPlayWolf()) {
+              !PigsGame.houseHasRoom(targetHouse) || game.pigs === 0 || mustPlayWolf()) {
             houseNode.classList.add("is-drop-invalid");
             return;
           }
@@ -1350,7 +1355,7 @@
         } else if (dragState && dragState.kind === "accessory") {
           accessory = findAccessoryById(dragState.accessoryId);
           if (!accessory || accessory.type === "feed" || !accessory.scored || !targetHouse ||
-              !targetHouse.builtMaterial) {
+              !targetHouse.builtMaterial || !PigsGame.houseHasRoom(targetHouse)) {
             houseNode.classList.add("is-drop-invalid");
             return;
           }

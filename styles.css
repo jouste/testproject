@@ -314,18 +314,26 @@ button:focus-visible {
   object-fit: cover;
 }
 
-.protected-pig-card {
+.protected-pigs {
   position: absolute;
   top: -10px;
   left: -14px;
   z-index: 2;
+  display: flex;
+  pointer-events: none;
+}
+
+.protected-pig-card {
   width: var(--attached-card-width);
   aspect-ratio: 168 / 250;
   border: 2px solid var(--paper-light);
   border-radius: 4px;
   box-shadow: 0 4px 10px rgba(77, 32, 19, 0.35);
   object-fit: cover;
-  pointer-events: none;
+}
+
+.protected-pig-card + .protected-pig-card {
+  margin-left: calc(var(--attached-card-width) * -0.5);
 }
 
 .house-target {
@@ -1035,7 +1043,7 @@ button:disabled {
     padding: 12px;
   }
 
-  .protected-pig-card {
+  .protected-pigs {
     top: -8px;
     left: -10px;
   }
