@@ -32,6 +32,10 @@
   var cardPlaySoundPath = "sounds/card-play.mp3";
   var cardSelectSoundPath = "sounds/card-select.mp3";
   var discardSoundPath = "sounds/discard.mp3";
+  var houseBuiltSoundPath = "sounds/house-built.mp3";
+  var hitpointHitSoundPath = "sounds/hitpoint-hit.mp3";
+  var houseDestroyedSoundPath = "sounds/house-destroyed.mp3";
+  var pigRemovedSoundPath = "sounds/pig-removed.mp3";
 
   function playSound(path) {
     var sound = new Audio(path);
@@ -203,6 +207,13 @@
     return type === "straw" ? "straw" : (type === "stick" ? "stick" : "brick");
   }
 
+  function houseCostFor(house, material) {
+    // An unbuilt house takes its cost from the first material played into it;
+    // an empty house shows the largest cost as a placeholder.
+    var type = house.slots.length > 0 ? house.slots[0] : material;
+    return type ? PigsGame.houseCosts[type] : PigsGame.houseCosts.brick;
+  }
+
   function mustPlayWolf() {
     var i;
     if (!game) {
@@ -262,6 +273,20 @@
       }
     }
     return null;
+  }
+
+  function countBuiltHouses() {
+    var count = 0;
+    var i;
+    if (!game) {
+      return 0;
+    }
+    for (i = 0; i < game.houses.length; i += 1) {
+      if (game.houses[i].builtMaterial) {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   function findHouseById(houseId) {
@@ -338,7 +363,7 @@
         (house.builtMaterial ?
           materialName(house.builtMaterial) + " house, " + hitpointsLeft + " of " +
             house.hitPoints.length + " hitpoints remaining" :
-          house.slots.length + " of 3 " +
+          house.slots.length + " of " + houseCostFor(house, null) + " " +
             (house.slots.length > 0 ? materialName(house.slots[0]) + " materials" : "materials")) +
         (house.protectedPigs > 0 ? ", protects a pig from wolves" : "") +
         (accessoryNames.length > 0 ? ", has " + accessoryNames.join(" and ") : "") +
@@ -382,7 +407,7 @@
         face.appendChild(hitpoints);
       } else {
         slots = element("span", "house-slots");
-        for (j = 0; j < 3; j += 1) {
+        for (j = 0; j < houseCostFor(house, null); j += 1) {
           slot = element("span", "house-slot");
           if (house.slots[j]) {
             resourceImage = element("img", "slot-card");
@@ -409,7 +434,7 @@
           hitpointsLeft + "/" + house.hitPoints.length + " HP" :
         (house.slots.length === 0 ?
           "Ready for materials" :
-          house.slots.length + " of 3 " + materialName(house.slots[0]) + " cards");
+          house.slots.length + " of " + houseCostFor(house, null) + " " + materialName(house.slots[0]) + " cards");
       if (house.protectedPigs > 0) {
         stateText += " · pig safe";
       }
@@ -570,7 +595,6 @@
     var wolfMustPlay = mustPlayWolf();
 
     hand.textContent = "";
-    document.getElementById("handCount").textContent = String(game.hand.length);
 
     for (i = 0; i < game.hand.length; i += 1) {
       card = game.hand[i];
@@ -614,6 +638,7 @@
     var canPlay = game.status === "playing" && !game.dealing && card !== null;
     var label;
     var slotsAvailable;
+    var houseCost;
     var resourceLabel;
     var accessoryCost;
     var accessoryMaterial;
@@ -671,11 +696,12 @@
         help.textContent = "This house needs " +
           materialName(house.slots[0]) + ", not " +
           materialName(card.type) + ". Choose another house.";
-      } else if (house.slots.length >= 3) {
+      } else if (house.slots.length >= houseCostFor(house, card.type)) {
         canPlay = false;
         help.textContent = "That house is full. Choose another house.";
       } else {
-        slotsAvailable = 3 - house.slots.length;
+        houseCost = houseCostFor(house, card.type);
+        slotsAvailable = houseCost - house.slots.length;
         if (cards.length > slotsAvailable) {
           canPlay = false;
           help.textContent = "This house has room for only " + slotsAvailable +
@@ -693,7 +719,8 @@
         " card" + (cards.length === 1 ? "" : "s");
     }
 
-    button.textContent = label;
+    button.setAttribute("aria-label", label);
+    button.title = label;
     button.disabled = !canPlay;
   }
 
@@ -939,6 +966,9 @@
     var i;
     var j;
     var result;
+    var builtBefore = countBuiltHouses();
+    var wolfHitsHouse = false;
+    var wolfTakesPig = false;
 
     for (i = 0; i < cardIds.length; i += 1) {
       for (j = 0; j < game.hand.length; j += 1) {
@@ -952,6 +982,9 @@
       return { success: false, error: "Select a card from your hand first." };
     }
     card = cards[0];
+    wolfHitsHouse = card.type === "wolf" && !!targetId && !!findHouseById(targetId);
+    wolfTakesPig = card.type === "wolf" && !targetId &&
+      (boarIndex === null || boarIndex === undefined);
 
     if (isResource(card.type)) {
       result = PigsGame.playCards(game, cardIds, targetId);
@@ -966,6 +999,16 @@
       selectedCardIds = cardIds.slice(0);
     } else {
       playSound(cardPlaySoundPath);
+      if (countBuiltHouses() > builtBefore) {
+        playSound(houseBuiltSoundPath);
+      }
+      if (wolfHitsHouse && game.status === "playing" && result.wolfDestroyedCard === false) {
+        playSound(hitpointHitSoundPath);
+      } else if (wolfHitsHouse && result.wolfDestroyedCard === true) {
+        playSound(houseDestroyedSoundPath);
+      } else if (wolfTakesPig && result.wolfDestroyedCard === true) {
+        playSound(pigRemovedSoundPath);
+      }
       selectedCardIds = [];
       wolfTargetHouseId = null;
       if (card.type === "house") {
@@ -1459,7 +1502,7 @@
         applyAccessoryAttach(accessoryId, target.houseId);
       } else if (dragKind === "hand" && target.drawPile) {
         selectedCardIds = cardIds.slice(0);
-        game.lastMessage = "Use Discard hand to shuffle your entire hand into the draw pile.";
+        game.lastMessage = "Use the discard button to shuffle your entire hand into the draw pile.";
         render();
         document.getElementById("gameMessage").focus();
       } else if (typeof target.boarIndex === "number") {

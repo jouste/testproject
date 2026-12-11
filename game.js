@@ -3,7 +3,8 @@
 
   var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf", "kettle", "chimney", "feed"];
   var HAND_SIZE = 5;
-  var POINTS = { straw: 1, stick: 2, brick: 4 };
+  var HOUSE_COSTS = { straw: 1, stick: 2, brick: 3 };
+  var POINTS = { straw: 1, stick: 2, brick: 3 };
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var BOAR_HITPOINTS = 2;
   var ACCESSORY_COSTS = { kettle: 1, chimney: 2, feed: 1 };
@@ -277,6 +278,19 @@
       for (j = 0; j < house.slots.length; j += 1) {
         if (POINTS[house.slots[j]] === undefined) {
           throw new Error("The saved game contains an invalid house material.");
+        }
+      }
+      if (!house.builtMaterial && house.slots.length > 0 &&
+          house.slots.length >= HOUSE_COSTS[house.slots[0]]) {
+        // Older saves used a fixed three-card house cost, so finish any house that
+        // now meets its smaller variable cost.
+        house.builtMaterial = house.slots[0];
+        state.score += POINTS[house.builtMaterial];
+        state.discardCount += HOUSE_COSTS[house.builtMaterial];
+        house.slots = [];
+        house.hitPoints = [];
+        for (j = 0; j < HITPOINTS[house.builtMaterial]; j += 1) {
+          house.hitPoints.push(true);
         }
       }
       for (j = 0; j < house.hitPoints.length; j += 1) {
@@ -595,7 +609,15 @@
       cardType = cards[i].type;
     }
 
-    requiredSlots = house ? 3 : ACCESSORY_COSTS[accessory.type];
+    if (house && house.slots.length > 0 && house.slots[0] !== cardType) {
+      return {
+        success: false,
+        error: "A house needs matching materials. Choose another house or card."
+      };
+    }
+    requiredSlots = house ?
+      HOUSE_COSTS[house.slots.length > 0 ? house.slots[0] : cardType] :
+      ACCESSORY_COSTS[accessory.type];
     slotsAvailable = requiredSlots -
       (house ? house.slots.length : accessory.slots.length);
     if (cardIds.length > slotsAvailable) {
@@ -609,13 +631,6 @@
       return { success: false, error: "Only " + ACCESSORY_MATERIALS[accessory.type] +
         " cards can score a " + CARD_NAMES[accessory.type].toLowerCase() + "." };
     }
-    if (house && house.slots.length > 0 && house.slots[0] !== cardType) {
-      return {
-        success: false,
-        error: "A house needs three matching materials. Choose another house or card."
-      };
-    }
-
     for (i = state.hand.length - 1; i >= 0; i -= 1) {
       for (j = 0; j < cardIds.length; j += 1) {
         if (state.hand[i].id === cardIds[j]) {
@@ -632,11 +647,11 @@
       }
     }
 
-    completed = house ? house.slots.length === 3 :
+    completed = house ? house.slots.length === requiredSlots :
       accessory.slots.length === requiredSlots;
     if (completed && house) {
       state.score += POINTS[cardType];
-      state.discardCount += 3;
+      state.discardCount += requiredSlots;
       house.slots = [];
       house.builtMaterial = cardType;
       house.hitPoints = [];
@@ -811,6 +826,7 @@
     feedPig: feedPig,
     hitpointImages: HITPOINT_IMAGES,
     hitpoints: HITPOINTS,
+    houseCosts: HOUSE_COSTS,
     boarHitpoints: BOAR_HITPOINTS,
     playCard: playCard,
     playCards: playCards,

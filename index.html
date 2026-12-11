@@ -24,74 +24,46 @@
     </main>
 
     <main id="gameScreen" class="game-screen" hidden>
-      <header class="game-header">
-        <div>
-          <p class="eyebrow">A little game of luck</p>
-          <h1>Pigs</h1>
-        </div>
-        <nav class="header-actions" aria-label="Game menu">
-          <button id="menuButton" class="quiet-button" type="button">Title screen</button>
-          <button id="restartButton" class="quiet-button" type="button">New game</button>
-        </nav>
-      </header>
-
       <div class="game-content">
-        <section class="status-bar" aria-label="Game status">
-          <div class="status-item">
-            <span class="status-label">Score</span>
-            <strong id="scoreValue" aria-live="polite">0</strong>
+        <header class="game-topbar">
+          <strong id="scoreValue" class="score-value" aria-label="Score" aria-live="polite">0</strong>
+          <p id="gameMessage" class="game-message" role="status" aria-live="polite" tabindex="-1"></p>
+          <nav class="header-actions" aria-label="Game menu">
+            <button id="menuButton" class="quiet-button" type="button">Title screen</button>
+            <button id="restartButton" class="quiet-button" type="button">New game</button>
+          </nav>
+        </header>
+
+        <section id="tableSection" class="table-section" aria-label="The table">
+          <div id="houseBoard" class="house-board" aria-label="Houses and exposed pigs" aria-live="polite">
+            <div id="houseCards" class="house-cards" aria-label="Houses and exposed pig cards"></div>
           </div>
         </section>
 
-        <section id="tableSection" class="table-section" aria-labelledby="tableHeading">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">Build a better home</p>
-              <h2 id="tableHeading">The table</h2>
+        <section class="hand-section" aria-label="Your cards">
+          <aside id="drawPile" class="draw-pile" aria-label="Draw pile">
+            <div class="draw-pile-visual" aria-hidden="true">
+              <span class="draw-pile-card-back"></span>
+              <span class="draw-pile-card-back"></span>
+              <img src="cards/pigs_cardback.png" alt="" class="draw-pile-card">
+              <strong id="deckValue" class="draw-pile-count">51</strong>
             </div>
-            <p class="table-hint">Drop materials on an unfinished house or project. Drag a scored kettle or chimney onto a built house, or an exposed pig onto a house or scored feed.</p>
-          </div>
-          <div class="table-layout">
-            <div id="houseBoard" class="house-board" aria-label="Houses and exposed pigs" aria-live="polite">
-              <div id="houseCards" class="house-cards" aria-label="Houses and exposed pig cards"></div>
+            <button id="viewDeckButton" class="quiet-button deck-view-button" type="button">View deck</button>
+          </aside>
+          <div class="hand-area">
+            <div id="selectionControls" class="selection-controls" hidden>
+              <p id="selectionHelp" class="selection-help"></p>
+              <button id="playCardButton" class="primary-button icon-button" type="button" aria-label="Play selected card">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              </button>
             </div>
+            <div id="hand" class="hand" aria-label="Cards in your hand"></div>
           </div>
+          <button id="discardHandButton" class="secondary-button icon-button" type="button" aria-label="Discard hand">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.74 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
+          </button>
         </section>
 
-        <section class="hand-section" aria-labelledby="handHeading">
-          <div class="section-heading hand-heading">
-            <div>
-              <p class="eyebrow">Your cards</p>
-              <h2 id="handHeading">Hand <span id="handCount" class="hand-count">5</span></h2>
-            </div>
-            <p class="table-hint">Drag a card or selected matching batch to play, or discard your whole hand to draw again.</p>
-          </div>
-          <div class="hand-layout">
-            <aside id="drawPile" class="draw-pile" aria-label="Draw pile">
-              <div class="draw-pile-visual" aria-hidden="true">
-                <span class="draw-pile-card-back"></span>
-                <span class="draw-pile-card-back"></span>
-                <img src="cards/pigs_cardback.png" alt="" class="draw-pile-card">
-              </div>
-              <div class="draw-pile-label" aria-live="polite">
-                <span class="draw-pile-title">Draw pile</span>
-                <strong id="deckValue">51</strong>
-                <span class="draw-pile-caption">cards remaining</span>
-              </div>
-              <button id="viewDeckButton" class="quiet-button deck-view-button" type="button">View deck</button>
-            </aside>
-            <div class="hand-area">
-              <div id="hand" class="hand" aria-label="Cards in your hand"></div>
-              <div id="selectionControls" class="selection-controls" hidden>
-                <p id="selectionHelp" class="selection-help"></p>
-                <button id="playCardButton" class="primary-button play-button" type="button">Play selected card</button>
-              </div>
-            </div>
-            <button id="discardHandButton" class="secondary-button discard-hand-button" type="button">Discard hand</button>
-          </div>
-        </section>
-
-        <p id="gameMessage" class="game-message" role="status" aria-live="polite" tabindex="-1"></p>
         <p id="gameSaveNotice" class="save-notice" role="status" hidden></p>
       </div>
 
@@ -116,10 +88,10 @@
         <ul>
           <li>Start with one house and three pigs. Your hand refills to five after playing a card.</li>
           <li>Play a house card to add a place to build, or play a pig card to gain a life.</li>
-          <li>Put three matching materials on a house to score: straw is 1 point, sticks are 2, and bricks are 4. The house is then permanently built and cannot take more materials.</li>
+          <li>Build a house with matching materials to score: 1 straw, 2 sticks, or 3 bricks, worth the same number of points. The house is then permanently built and cannot take more materials.</li>
           <li>Built houses have 1 straw, 2 stick, or 3 brick hitpoints. Each wolf attack uses one hitpoint; a house with none left is destroyed, and its pig becomes exposed.</li>
           <li>You can select and play several matching material cards together, as long as they fit in the house.</li>
-          <li>Choose Discard hand to shuffle your entire hand back into the draw pile and draw five cards. You may draw some of the same cards again. Wolves must be played first.</li>
+          <li>Use the discard button (shuffle icon) to shuffle your entire hand back into the draw pile and draw five cards. You may draw some of the same cards again. Wolves must be played first.</li>
           <li>Choose View deck to see the remaining draw-pile cards grouped by type; their draw order stays hidden.</li>
           <li>Drag an exposed pig card from the table onto a built house to protect it. Each built house can protect one pig.</li>
           <li>Drag a card onto a house, or onto the table to use the selected house. House and pig cards can be dropped on the table.</li>

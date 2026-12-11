@@ -25,8 +25,9 @@ decision changes.
 - A new game starts with one house, three exposed pigs, and a hand of five.
   The shuffled 55-card deck contains 4 houses, 11 straw, 9 sticks, 8 bricks,
   8 pigs, 6 wolves, 3 kettles, 2 chimneys, and 4 feed.
-- A house scores using three matching materials. Straw scores 1 point and
-  gives 1 hitpoint; stick scores 2 and gives 2; brick scores 4 and gives 3.
+- A house scores using matching materials for its cost (`HOUSE_COSTS`): straw
+  costs 1, stick 2, brick 3. Points equal cost, and houses get 1, 2, or 3
+  hitpoints by material (`HITPOINTS`).
   Matching resource cards can be played together if they fit.
 - A played pig adds a life. Exposed pigs appear as regular table cards and can
   be moved into a built house, one pig per house. A destroyed house exposes its
@@ -63,8 +64,12 @@ decision changes.
   before the first replacement. Block game actions during a deal. Each drawn
   card plays `sounds/card-draw.mp3`, and each successfully played card or
   batch plays `sounds/card-play.mp3`, and selecting a hand card plays
-  `sounds/card-select.mp3`, and discarding the hand plays `sounds/discard.mp3`;
-  all are triggered from `app.js`.
+  `sounds/card-select.mp3`, discarding the hand plays `sounds/discard.mp3`, and
+  a house becoming built plays `sounds/house-built.mp3`, a wolf that damages a
+  built house without destroying it plays `sounds/hitpoint-hit.mp3`, and a wolf
+  that destroys a built house plays `sounds/house-destroyed.mp3`, and a wolf
+  that removes an unprotected pig plays `sounds/pig-removed.mp3`; all are
+  triggered from `app.js`.
 - Progress is saved in browser local storage and can be continued later.
   Preserve existing saves and deck contents when rules or the deck change;
   `restoreGame` migrates older save fields. Save each deal step so an interrupted
