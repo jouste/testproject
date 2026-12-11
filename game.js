@@ -1,11 +1,11 @@
 (function (root) {
   "use strict";
 
-  var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf", "kettle", "chimney"];
+  var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf", "kettle", "chimney", "feed"];
   var POINTS = { straw: 1, stick: 2, brick: 4 };
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
-  var ACCESSORY_COSTS = { kettle: 1, chimney: 2 };
-  var ACCESSORY_MATERIALS = { kettle: "brick", chimney: "stick" };
+  var ACCESSORY_COSTS = { kettle: 1, chimney: 2, feed: 1 };
+  var ACCESSORY_MATERIALS = { kettle: "brick", chimney: "stick", feed: "straw" };
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
   var CARD_NAMES = {
     house: "House",
@@ -15,7 +15,8 @@
     pig: "Pig",
     wolf: "Wolf",
     kettle: "Kettle",
-    chimney: "Chimney"
+    chimney: "Chimney",
+    feed: "Feed"
   };
   var CARD_IMAGES = {
     house: "cards/pigs_card_house.png",
@@ -24,11 +25,14 @@
     stick: "cards/pigs_card_stick.png",
     brick: "cards/pigs_card_brick.png",
     pig: "cards/pigs_card_pig.png",
+    boar: "cards/pigs_card_boar.png",
     wolf: "cards/pigs_card_wolf.png",
     kettle: "cards/pigs_card_kettle.png",
     chimney: "cards/pigs_card_chimney.png",
     kettleScored: "cards/pigs_card_kettle_scored.png",
-    chimneyScored: "cards/pigs_card_chimney_scored.png"
+    chimneyScored: "cards/pigs_card_chimney_scored.png",
+    feed: "cards/pigs_card_feed.png",
+    feedScored: "cards/pigs_card_feed_scored.png"
   };
   var END_IMAGES = {
     victory: "cards/pigs_victory.png",
@@ -54,7 +58,8 @@
       ["pig", 8],
       ["wolf", 6],
       ["kettle", 3],
-      ["chimney", 2]
+      ["chimney", 2],
+      ["feed", 4]
     ];
     var deck = [];
     var i;
@@ -149,10 +154,13 @@
     return count;
   }
 
-  function refillHand(state) {
+  function drawNextCard(state) {
     var card;
-
-    while (state.status === "playing" && state.hand.length < 4 && state.deck.length > 0) {
+    if (!state.dealing || state.status !== "playing") {
+      return { success: false, error: "There are no cards waiting to be dealt." };
+    }
+    state.waitingForPlayDraw = false;
+    if (state.hand.length < 4 && state.deck.length > 0) {
       card = state.deck.pop();
       if (card.type === "wolf") {
         state.wolvesDrawn += 1;
@@ -160,9 +168,18 @@
       }
       state.hand.push(card);
     }
-
-    if (state.status === "playing" && state.deck.length === 0 && !hasWolfInHand(state)) {
+    state.dealing = state.hand.length < 4 && state.deck.length > 0;
+    if (!state.dealing && state.deck.length === 0 && !hasWolfInHand(state)) {
       finish(state, "complete", "The deck is empty. Your final score is " + state.score + ".");
+    }
+    return { success: true };
+  }
+
+  function refillHand(state, afterPlay) {
+    state.dealing = true;
+    state.waitingForPlayDraw = !!afterPlay && state.hand.length < 4 && state.deck.length > 0;
+    if (!state.waitingForPlayDraw) {
+      drawNextCard(state);
     }
   }
 
@@ -175,7 +192,10 @@
       hand: [],
       houses: [createHouse("house-0")],
       accessories: [],
-      pigs: 1,
+      pigs: 3,
+      boars: 0,
+      dealing: false,
+      waitingForPlayDraw: false,
       score: 0,
       finalScore: null,
       status: "playing",
@@ -196,13 +216,28 @@
     var house;
     var accessory;
     var cards;
+    if (state && state.boars === undefined) {
+      state.boars = 0;
+    }
+    if (state && state.dealing === undefined) {
+      state.dealing = false;
+    }
+    if (state && state.waitingForPlayDraw === undefined) {
+      state.waitingForPlayDraw = false;
+    }
     if (!state || state.status !== "playing" && state.status !== "won" &&
         state.status !== "lost" && state.status !== "complete" ||
         Object.prototype.toString.call(state.deck) !== "[object Array]" ||
         Object.prototype.toString.call(state.hand) !== "[object Array]" ||
         Object.prototype.toString.call(state.houses) !== "[object Array]" ||
         Object.prototype.toString.call(state.accessories) !== "[object Array]" ||
-        typeof state.pigs !== "number" || typeof state.score !== "number" ||
+        typeof state.pigs !== "number" || typeof state.boars !== "number" ||
+        typeof state.dealing !== "boolean" ||
+        typeof state.waitingForPlayDraw !== "boolean" ||
+        (state.waitingForPlayDraw && !state.dealing) ||
+        (state.dealing && (state.status !== "playing" ||
+          state.hand.length >= 4 || state.deck.length === 0)) ||
+        state.boars < 0 || state.boars % 1 !== 0 || typeof state.score !== "number" ||
         typeof state.discardCount !== "number" || typeof state.wolvesDrawn !== "number" ||
         typeof state.nextHouseNumber !== "number" || typeof state.lastMessage !== "string" ||
         (state.status !== "playing" && typeof state.finalScore !== "number")) {
@@ -236,7 +271,7 @@
         }
       }
       for (j = 0; j < house.accessories.length; j += 1) {
-        if (ACCESSORY_COSTS[house.accessories[j]] === undefined) {
+        if (house.accessories[j] !== "kettle" && house.accessories[j] !== "chimney") {
           throw new Error("The saved game contains an invalid attached accessory.");
         }
       }
@@ -289,10 +324,14 @@
     var hitpointsLeft;
     var hasKettle;
     var hasChimney;
+    var pigTaken;
     var message;
 
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
     }
 
     for (i = 0; i < state.hand.length; i += 1) {
@@ -368,23 +407,24 @@
             " hitpoint" + (hitpointsLeft === 1 ? "" : "s") + " remain.";
         }
         state.lastMessage = message;
-        refillHand(state);
+        refillHand(state, true);
         return { success: true, message: state.lastMessage };
       }
 
       state.hand.splice(handIndex, 1);
       state.discardCount += 1;
+      pigTaken = state.pigs > 0;
       if (state.pigs > 0) {
         state.pigs -= 1;
       }
-      if (state.pigs === 0 && protectedPigCount(state) === 0) {
+      if (state.pigs === 0 && protectedPigCount(state) === 0 && state.boars === 0) {
         finish(state, "lost", "A wolf took your last unprotected pig. Your run is over.");
         return { success: true, message: state.lastMessage };
       }
-      state.lastMessage = state.pigs > 0 ?
+      state.lastMessage = pigTaken ?
         "You played the wolf. It took one unprotected pig." :
-        "You played the wolf. Your pigs in built houses are safe.";
-      refillHand(state);
+        "You played the wolf. Your protected pigs and boars are safe.";
+      refillHand(state, true);
       return { success: true, message: state.lastMessage };
     }
 
@@ -419,37 +459,31 @@
     }
 
     state.lastMessage = message;
-    refillHand(state);
+    refillHand(state, true);
     return { success: true, message: state.lastMessage };
   }
 
-  function discardCard(state, cardId) {
-    var handIndex = -1;
-    var card;
+  function discardHand(state) {
     var i;
 
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
     }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
+    }
     if (hasWolfInHand(state)) {
-      return { success: false, error: "Play the wolf before discarding another card." };
+      return { success: false, error: "Play the wolf before discarding your hand." };
     }
-
+    if (state.hand.length === 0) {
+      return { success: false, error: "There are no cards in your hand to discard." };
+    }
     for (i = 0; i < state.hand.length; i += 1) {
-      if (state.hand[i].id === cardId) {
-        handIndex = i;
-        break;
-      }
+      state.deck.push(state.hand[i]);
     }
-    if (handIndex < 0) {
-      return { success: false, error: "That card is no longer in your hand." };
-    }
-
-    card = state.hand.splice(handIndex, 1)[0];
-    state.deck.push(card);
+    state.hand = [];
     shuffle(state.deck, state.random);
-    state.lastMessage = "You discarded " + CARD_NAMES[card.type].toLowerCase() +
-      " and shuffled it back into the draw pile.";
+    state.lastMessage = "You shuffled your hand into the draw pile and drew a new hand.";
     refillHand(state);
     return { success: true, message: state.lastMessage };
   }
@@ -469,6 +503,9 @@
 
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
     }
     if (hasWolfInHand(state)) {
       return { success: false, error: "Play the wolf before any other card." };
@@ -569,8 +606,13 @@
     } else if (completed) {
       state.discardCount += requiredSlots;
       accessory.scored = true;
-      message = CARD_NAMES[accessory.type] +
-        " scored. Choose a built house to attach it.";
+      if (accessory.type === "feed") {
+        state.score += 1;
+        message = "Feed scored +1 point. Move an exposed pig onto it to make a boar.";
+      } else {
+        message = CARD_NAMES[accessory.type] +
+          " scored. Choose a built house to attach it.";
+      }
     } else if (house) {
       message = cards.length + " " + MATERIAL_NAMES[cardType] +
         " card" + (cards.length === 1 ? "" : "s") + " added to the house.";
@@ -581,7 +623,7 @@
     }
 
     state.lastMessage = message;
-    refillHand(state);
+    refillHand(state, true);
     return { success: true, message: state.lastMessage };
   }
 
@@ -589,6 +631,9 @@
     var house;
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
     }
     if (hasWolfInHand(state)) {
       return { success: false, error: "Play the wolf before protecting a pig." };
@@ -621,11 +666,14 @@
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
     }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
+    }
     if (hasWolfInHand(state)) {
       return { success: false, error: "Play the wolf before attaching an accessory." };
     }
     accessory = findAccessory(state, accessoryId);
-    if (!accessory || !accessory.scored) {
+    if (!accessory || !accessory.scored || accessory.type === "feed") {
       return { success: false, error: "Only a scored kettle or chimney can be attached." };
     }
     house = findHouse(state, houseId);
@@ -648,10 +696,45 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function feedPig(state, feedId) {
+    var feed;
+    var i;
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before feeding a pig." };
+    }
+    feed = findAccessory(state, feedId);
+    if (!feed || feed.type !== "feed" || !feed.scored) {
+      return { success: false, error: "Choose a scored feed card for the pig." };
+    }
+    if (state.pigs === 0) {
+      return { success: false, error: "There are no exposed pigs to feed." };
+    }
+    state.pigs -= 1;
+    state.boars += 1;
+    for (i = 0; i < state.accessories.length; i += 1) {
+      if (state.accessories[i].id === feedId) {
+        state.accessories.splice(i, 1);
+        break;
+      }
+    }
+    state.discardCount += 1;
+    state.lastMessage = "The pig ate the feed and became a boar, safe from wolves.";
+    return { success: true, message: state.lastMessage };
+  }
+
   function consumeHitpoint(state, houseId, hitpointIndex) {
     var house;
     if (state.status !== "playing") {
       return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
     }
     house = findHouse(state, houseId);
     if (!house || !house.builtMaterial) {
@@ -679,7 +762,9 @@
     attachAccessory: attachAccessory,
     createDeck: createDeck,
     consumeHitpoint: consumeHitpoint,
-    discardCard: discardCard,
+    discardHand: discardHand,
+    drawNextCard: drawNextCard,
+    feedPig: feedPig,
     hitpointImages: HITPOINT_IMAGES,
     hitpoints: HITPOINTS,
     playCard: playCard,

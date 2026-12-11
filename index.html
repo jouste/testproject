@@ -49,7 +49,7 @@
               <p class="eyebrow">Build a better home</p>
               <h2 id="tableHeading">The table</h2>
             </div>
-            <p class="table-hint">Drop materials on an unfinished house or accessory. Drag a scored accessory onto a built house, or drag an exposed pig there to protect it.</p>
+            <p class="table-hint">Drop materials on an unfinished house or project. Drag a scored kettle or chimney onto a built house, or an exposed pig onto a house or scored feed.</p>
           </div>
           <div class="table-layout">
             <div id="houseBoard" class="house-board" aria-label="Houses and exposed pigs" aria-live="polite">
@@ -64,7 +64,7 @@
               <p class="eyebrow">Your cards</p>
               <h2 id="handHeading">Hand <span id="handCount" class="hand-count">4</span></h2>
             </div>
-            <p class="table-hint">Drag a card or selected matching batch to play, or drag one card to the draw pile to discard it.</p>
+            <p class="table-hint">Drag a card or selected matching batch to play, or discard your whole hand to draw again.</p>
           </div>
           <div class="hand-layout">
             <aside id="drawPile" class="draw-pile" aria-label="Draw pile">
@@ -75,18 +75,19 @@
               </div>
               <div class="draw-pile-label" aria-live="polite">
                 <span class="draw-pile-title">Draw pile</span>
-                <strong id="deckValue">47</strong>
+                <strong id="deckValue">51</strong>
                 <span class="draw-pile-caption">cards remaining</span>
               </div>
+              <button id="viewDeckButton" class="quiet-button deck-view-button" type="button">View deck</button>
             </aside>
             <div class="hand-area">
               <div id="hand" class="hand" aria-label="Cards in your hand"></div>
               <div id="selectionControls" class="selection-controls" hidden>
                 <p id="selectionHelp" class="selection-help"></p>
                 <button id="playCardButton" class="primary-button play-button" type="button">Play selected card</button>
-                <button id="discardCardButton" class="secondary-button discard-button" type="button">Discard selected card</button>
               </div>
             </div>
+            <button id="discardHandButton" class="secondary-button discard-hand-button" type="button">Discard hand</button>
           </div>
         </section>
 
@@ -113,20 +114,32 @@
         <p class="eyebrow">A short guide</p>
         <h2 id="rulesHeading">How to play</h2>
         <ul>
-          <li>Start with one house and one pig. Your hand refills to four after playing or discarding a card.</li>
+          <li>Start with one house and three pigs. Your hand refills to four after playing a card.</li>
           <li>Play a house card to add a place to build, or play a pig card to gain a life.</li>
           <li>Put three matching materials on a house to score: straw is 1 point, sticks are 2, and bricks are 4. The house is then permanently built and cannot take more materials.</li>
           <li>Built houses have 1 straw, 2 stick, or 3 brick hitpoints. Each wolf attack uses one hitpoint; a house with none left is destroyed, and its pig becomes exposed.</li>
           <li>You can select and play several matching material cards together, as long as they fit in the house.</li>
-          <li>Select one card and choose Discard, or drag it onto the draw pile. It is shuffled back into the deck and your hand refills. Wolves must be played and cannot be discarded.</li>
+          <li>Choose Discard hand to shuffle your entire hand back into the draw pile and draw four cards. You may draw some of the same cards again. Wolves must be played first.</li>
+          <li>Choose View deck to see the remaining draw-pile cards grouped by type; their draw order stays hidden.</li>
           <li>Drag an exposed pig card from the table onto a built house to protect it. Each built house can protect one pig.</li>
           <li>Drag a card onto a house, or onto the table to use the selected house. House and pig cards can be dropped on the table.</li>
           <li>Wolves go into your hand and must be played before any other card. Drag one onto an exposed pig to remove it, or onto a built house to damage it. Pigs stay safe in a house until it is destroyed.</li>
           <li>Play a kettle or chimney card, then score the kettle with 1 brick or the chimney with 2 sticks. Scored accessories use their finished artwork and award no points; attach them to a built house. A wolf attacking a built house with both a kettle and chimney wins the game. Attached accessories are lost if the house is destroyed.</li>
-          <li>The run ends when no pigs remain, or when the deck is empty after resolving wolves in your hand.</li>
+          <li>Play feed and score it with 1 straw for 1 point. Move an exposed pig onto scored feed to turn it into a wolf-proof boar; the feed is discarded after use.</li>
+          <li>The run ends when no pigs or boars remain, or when the deck is empty after resolving wolves in your hand.</li>
         </ul>
         <button id="rulesStartButton" class="primary-button" type="button">Start a new game</button>
       </div>
+    </dialog>
+
+    <dialog id="deckDialog" class="deck-dialog" aria-labelledby="deckHeading" aria-describedby="deckSummary">
+      <div class="deck-dialog-header">
+        <button id="closeDeckButton" class="dialog-close" type="button" aria-label="Close deck">×</button>
+        <p class="eyebrow">The draw pile</p>
+        <h2 id="deckHeading">Remaining cards</h2>
+        <p id="deckSummary"></p>
+      </div>
+      <div id="deckCards" class="deck-cards"></div>
     </dialog>
   </body>
 </html>

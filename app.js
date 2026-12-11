@@ -14,7 +14,10 @@
   var endRestartButton = document.getElementById("endRestartButton");
   var endMenuButton = document.getElementById("endMenuButton");
   var playCardButton = document.getElementById("playCardButton");
-  var discardCardButton = document.getElementById("discardCardButton");
+  var discardHandButton = document.getElementById("discardHandButton");
+  var viewDeckButton = document.getElementById("viewDeckButton");
+  var deckDialog = document.getElementById("deckDialog");
+  var closeDeckButton = document.getElementById("closeDeckButton");
   var game = null;
   var selectedCardIds = [];
   var selectedPigIndex = null;
@@ -31,6 +34,8 @@
   var saveKey = "pigs.savedGame.v1";
   var savedGame = null;
   var saveFailed = false;
+  var dealTimer = null;
+  var dealFrame = null;
 
   function showSaveNotice(message) {
     var titleNotice = document.getElementById("titleSaveNotice");
@@ -95,7 +100,19 @@
     return node;
   }
 
+  function cancelScheduledDeal() {
+    if (dealFrame !== null) {
+      window.cancelAnimationFrame(dealFrame);
+      dealFrame = null;
+    }
+    if (dealTimer !== null) {
+      window.clearTimeout(dealTimer);
+      dealTimer = null;
+    }
+  }
+
   function showTitle() {
+    cancelScheduledDeal();
     refreshSavedGame();
     titleScreen.hidden = false;
     gameScreen.hidden = true;
@@ -112,6 +129,7 @@
         !window.confirm("Start a new game? Your saved progress will be replaced.")) {
       return;
     }
+    cancelScheduledDeal();
     game = PigsGame.startGame();
     savedGame = null;
     saveGame();
@@ -136,7 +154,9 @@
     wolfTargetHouseId = null;
     showGame();
     render();
-    if (game.status === "playing" && game.hand.length > 0) {
+    if (game.dealing) {
+      document.getElementById("gameMessage").focus();
+    } else if (game.status === "playing" && game.hand.length > 0) {
       restoreFocus("card", game.hand[0].id);
     } else {
       document.getElementById("endRestartButton").focus();
@@ -162,7 +182,7 @@
   }
 
   function isAccessory(type) {
-    return type === "kettle" || type === "chimney";
+    return type === "kettle" || type === "chimney" || type === "feed";
   }
 
   function materialName(type) {
@@ -309,7 +329,7 @@
         (house.protectedPigs > 0 ? ", protects a pig from wolves" : "") +
         (accessoryNames.length > 0 ? ", has " + accessoryNames.join(" and ") : "") +
         (isActive ? ", selected" : ", select this house"));
-      button.disabled = game.status !== "playing";
+      button.disabled = game.status !== "playing" || game.dealing;
       button.setAttribute("data-house-id", house.id);
 
       face = element("span", "house-face");
@@ -419,11 +439,13 @@
         (isActive ? " is-active" : "") +
         (isSelected ? " is-selected" : ""));
       button.type = "button";
-      button.disabled = game.status !== "playing";
+      button.disabled = game.status !== "playing" || game.dealing;
       button.setAttribute("aria-pressed", isActive || isSelected ? "true" : "false");
       button.setAttribute("aria-label", PigsGame.cardNames[accessory.type] + ", " +
         (accessory.scored ?
-          "scored, select it and then choose a built house to attach it" :
+          (accessory.type === "feed" ?
+            "scored, move an exposed pig onto it to make a boar" :
+            "scored, select it and then choose a built house to attach it") :
           accessory.slots.length + " of " + cost + " materials, select to add " + material + " cards"));
       button.setAttribute("data-accessory-id", accessory.id);
 
@@ -451,7 +473,8 @@
       }
 
       caption = accessory.scored ?
-        PigsGame.cardNames[accessory.type] + " · Scored · attach to a built house" :
+        (accessory.type === "feed" ? "Feed · Scored · add a pig" :
+          PigsGame.cardNames[accessory.type] + " · Scored · attach to a built house") :
         PigsGame.cardNames[accessory.type] + " · " + accessory.slots.length +
           "/" + cost + " · add " + material;
       button.appendChild(element("span", "house-caption", caption));
@@ -471,16 +494,16 @@
     var i;
 
     board.setAttribute("aria-label", "Houses, " + game.accessories.length +
-      " kettle or chimney cards, and " + game.pigs + " exposed pig cards");
+      " project cards, " + game.pigs + " exposed pig cards, and " + game.boars + " boar cards");
     for (i = 0; i < game.pigs; i += 1) {
       button = element("button", "pig-life-card" +
         (selectedPigIndex === i ? " is-selected" : "") +
         (mustPlayWolf() ? " is-disabled" : ""));
       button.type = "button";
-      button.disabled = game.status !== "playing" || mustPlayWolf();
+      button.disabled = game.status !== "playing" || game.dealing || mustPlayWolf();
       button.setAttribute("aria-pressed", selectedPigIndex === i ? "true" : "false");
       button.setAttribute("aria-label", "Pig " + (i + 1) + " of " + game.pigs +
-        ". Select it, then choose a built house to protect it.");
+        ". Select it, then choose a built house to protect it or scored feed to make a boar.");
       button.setAttribute("data-pig-index", String(i));
       button.setAttribute("draggable", "false");
 
@@ -491,6 +514,19 @@
       button.appendChild(image);
       button.addEventListener("pointerdown", onPigPointerDown);
       button.addEventListener("click", onPigClick);
+      board.appendChild(button);
+    }
+    for (i = 0; i < game.boars; i += 1) {
+      button = element("div", "pig-life-card boar-life-card");
+      button.setAttribute("role", "img");
+      button.setAttribute("aria-label", "Boar " + (i + 1) + " of " + game.boars +
+        ", safe from wolves");
+      button.setAttribute("data-boar-index", String(i));
+      image = element("img", "pig-life-art");
+      image.src = PigsGame.cardImages.boar;
+      image.alt = "";
+      image.setAttribute("draggable", "false");
+      button.appendChild(image);
       board.appendChild(button);
     }
   }
@@ -513,10 +549,10 @@
       typeName = PigsGame.cardNames[card.type];
       label = card.type === "house" ? "New house" :
         (card.type === "wolf" ? "Wolf - play now" : typeName);
-      button = element("button", "hand-card" +
+      button = element("button", "hand-card" + (game.dealing ? " is-dealing" : "") +
         (selectedCardIds.indexOf(card.id) >= 0 ? " is-selected" : ""));
       button.type = "button";
-      button.disabled = game.status !== "playing" ||
+      button.disabled = game.status !== "playing" || game.dealing ||
         (wolfMustPlay && card.type !== "wolf");
       button.setAttribute("aria-pressed", selectedCardIds.indexOf(card.id) >= 0 ? "true" : "false");
       button.setAttribute("aria-label", card.type === "wolf" ?
@@ -543,12 +579,11 @@
     var controls = document.getElementById("selectionControls");
     var help = document.getElementById("selectionHelp");
     var button = document.getElementById("playCardButton");
-    var discardButton = document.getElementById("discardCardButton");
     var cards = selectedCards();
     var card = cards.length > 0 ? cards[0] : null;
     var house = activeHouse();
     var accessory = activeAccessory();
-    var canPlay = game.status === "playing" && card !== null;
+    var canPlay = game.status === "playing" && !game.dealing && card !== null;
     var label;
     var slotsAvailable;
     var resourceLabel;
@@ -558,7 +593,6 @@
     controls.hidden = !card;
     if (!card) {
       button.disabled = true;
-      discardButton.disabled = true;
       return;
     }
 
@@ -576,7 +610,9 @@
       accessoryMaterial = PigsGame.accessoryMaterials[card.type];
       help.textContent = "Place the " + PigsGame.cardNames[card.type].toLowerCase() +
         ", add " + accessoryCost + " " + accessoryMaterial + (accessoryCost === 1 ? "" : "s") +
-        " to score it, then attach it to a built house.";
+        (card.type === "feed" ?
+          " to score it, then move an exposed pig onto it." :
+          " to score it, then attach it to a built house.");
       label = "Place " + PigsGame.cardNames[card.type].toLowerCase();
     } else {
       if (accessory) {
@@ -631,21 +667,18 @@
 
     button.textContent = label;
     button.disabled = !canPlay;
-    discardButton.disabled = game.status !== "playing" ||
-      cards.length !== 1 || card.type === "wolf" || mustPlayWolf();
-    if (cards.length > 1) {
-      help.textContent += " Discard one card at a time.";
-    } else if (mustPlayWolf()) {
-      help.textContent += " Play the wolf before discarding.";
-    } else if (card.type === "wolf") {
-      help.textContent += " Wolves must be played, not discarded.";
-    }
   }
 
   function renderStatus() {
     document.getElementById("scoreValue").textContent = String(game.score);
     document.getElementById("deckValue").textContent = String(game.deck.length);
-    document.getElementById("gameMessage").textContent = game.lastMessage;
+    document.getElementById("gameMessage").textContent = game.waitingForPlayDraw ?
+      game.lastMessage + " Drawing a card shortly." :
+      (game.dealing ? "Dealing cards... " + game.hand.length + " of 4." : game.lastMessage);
+    discardHandButton.disabled = game.status !== "playing" || game.dealing ||
+      game.hand.length === 0 || mustPlayWolf();
+    viewDeckButton.disabled = game.dealing;
+    discardHandButton.title = mustPlayWolf() ? "Play the wolf before discarding your hand." : "";
     document.getElementById("drawPile").setAttribute(
       "aria-label",
       "Draw pile. " + game.deck.length + " cards remaining."
@@ -710,6 +743,38 @@
     if (focusType && focusId) {
       restoreFocus(focusType, focusId);
     }
+    scheduleDeal();
+  }
+
+  function scheduleDeal() {
+    var dealingGame = game;
+    if (!game.dealing || dealFrame !== null || dealTimer !== null || gameScreen.hidden) {
+      return;
+    }
+    dealFrame = window.requestAnimationFrame(function () {
+      dealFrame = null;
+      if (game !== dealingGame || gameScreen.hidden) {
+        return;
+      }
+      dealTimer = window.setTimeout(function () {
+        var result;
+        dealTimer = null;
+        if (game !== dealingGame || gameScreen.hidden) {
+          return;
+        }
+        result = PigsGame.drawNextCard(game);
+        if (!result.success) {
+          console.error("Could not deal the next card:", result.error);
+          document.getElementById("gameMessage").textContent = result.error;
+          return;
+        }
+        saveGame();
+        render();
+        if (game.status !== "playing") {
+          document.getElementById("endRestartButton").focus();
+        }
+      }, game.waitingForPlayDraw ? 1500 : 500);
+    });
   }
 
   function onCardClick(event) {
@@ -787,11 +852,19 @@
     if (!accessory) {
       return;
     }
+    if (selectedPigIndex !== null && accessory.type === "feed") {
+      applyPigFeeding(accessoryId);
+      return;
+    }
 
     selectedCardIds = [];
     wolfTargetHouseId = null;
     selectedPigIndex = null;
-    if (accessory.scored) {
+    if (accessory.scored && accessory.type === "feed") {
+      activeAccessoryId = null;
+      selectedAccessoryId = null;
+      game.lastMessage = "Select an exposed pig, then choose this feed to make a boar.";
+    } else if (accessory.scored) {
       activeAccessoryId = null;
       selectedAccessoryId = selectedAccessoryId === accessoryId ? null : accessoryId;
       game.lastMessage = selectedAccessoryId === null ?
@@ -822,7 +895,7 @@
     selectedPigIndex = selectedPigIndex === pigIndex ? null : pigIndex;
     game.lastMessage = selectedPigIndex === null ?
       "Pig selection cleared." :
-      "Pig selected. Choose a built house to protect it.";
+      "Pig selected. Choose a built house or scored feed.";
     render("pig", String(pigIndex));
   }
 
@@ -876,7 +949,7 @@
         } else if (targetAccessory) {
           if (targetAccessory.scored) {
             activeAccessoryId = null;
-            selectedAccessoryId = targetId;
+            selectedAccessoryId = targetAccessory.type === "feed" ? null : targetId;
           } else {
             activeAccessoryId = targetId;
             selectedAccessoryId = null;
@@ -898,21 +971,14 @@
     return result;
   }
 
-  function applyCardDiscard(cardIds) {
-    var result;
-    if (cardIds.length !== 1) {
-      game.lastMessage = "Select one card at a time to discard.";
-      render();
-      document.getElementById("gameMessage").focus();
-      return { success: false, error: game.lastMessage };
-    }
-
-    result = PigsGame.discardCard(game, cardIds[0]);
+  function discardHand() {
+    var result = PigsGame.discardHand(game);
     if (!result.success) {
       game.lastMessage = result.error;
     } else {
       selectedCardIds = [];
       selectedPigIndex = null;
+      selectedAccessoryId = null;
       wolfTargetHouseId = null;
       saveGame();
     }
@@ -960,6 +1026,22 @@
     return result;
   }
 
+  function applyPigFeeding(feedId) {
+    var result = PigsGame.feedPig(game, feedId);
+    if (!result.success) {
+      game.lastMessage = result.error;
+    } else {
+      selectedPigIndex = null;
+      selectedAccessoryId = null;
+      activeAccessoryId = null;
+      selectedCardIds = [];
+      saveGame();
+    }
+    render();
+    document.getElementById("gameMessage").focus();
+    return result;
+  }
+
   function playSelectedCard() {
     if (selectedCardIds.length > 0) {
       var selected = selectedCards();
@@ -967,12 +1049,6 @@
         wolfTargetHouseId :
           (activeAccessoryId || activeHouseId);
       applyCardPlay(selectedCardIds.slice(0), targetId);
-    }
-  }
-
-  function discardSelectedCard() {
-    if (selectedCardIds.length > 0) {
-      applyCardDiscard(selectedCardIds.slice(0));
     }
   }
 
@@ -1001,6 +1077,7 @@
     var houseNode = findAncestorWithAttribute(hit, "data-house-id");
     var accessoryNode = findAncestorWithAttribute(hit, "data-accessory-id");
     var pigNode = findAncestorWithAttribute(hit, "data-pig-index");
+    var boarNode = findAncestorWithAttribute(hit, "data-boar-index");
     var tableSection = document.getElementById("tableSection");
     var drawPile = document.getElementById("drawPile");
     if (houseNode) {
@@ -1015,8 +1092,11 @@
       }
       return null;
     }
+    if (boarNode) {
+      return { boarIndex: Number(boarNode.getAttribute("data-boar-index")) };
+    }
     if (isInside(hit, drawPile)) {
-      return { discard: true };
+      return { drawPile: true };
     }
     if (isInside(hit, tableSection)) {
       return { houseId: activeHouseId };
@@ -1034,6 +1114,7 @@
     var drawPile = document.getElementById("drawPile");
     var houseNode;
     var pigNode;
+    var boarNode;
     var accessoryNode;
     var accessory;
     var targetHouse;
@@ -1047,7 +1128,6 @@
       dropTargets[i].classList.remove("is-drop-invalid");
     }
     board.classList.remove("is-drop-ready");
-    drawPile.classList.remove("is-drop-ready");
     drawPile.classList.remove("is-drop-invalid");
     if (!target) {
       return;
@@ -1062,13 +1142,23 @@
       }
       return;
     }
+    if (typeof target.boarIndex === "number") {
+      boarNode = document.querySelector('[data-boar-index="' + target.boarIndex + '"]');
+      if (boarNode) {
+        boarNode.classList.add("is-drop-invalid");
+      }
+      return;
+    }
     if (target.accessoryId) {
       accessoryNode = document.querySelector(
         '[data-accessory-id="' + target.accessoryId + '"]'
       );
       accessory = findAccessoryById(target.accessoryId);
       if (accessoryNode) {
-        if (dragState && dragState.kind === "hand" && accessory &&
+        if (dragState && dragState.kind === "pig" && accessory &&
+            accessory.type === "feed" && accessory.scored && !mustPlayWolf()) {
+          accessoryNode.classList.add("is-drop-ready");
+        } else if (dragState && dragState.kind === "hand" && accessory &&
             !accessory.scored && isMaterialDrag(
               dragState.cardIds, PigsGame.accessoryMaterials[accessory.type]) &&
             accessory.slots.length + dragState.cardIds.length <=
@@ -1080,17 +1170,7 @@
       }
       return;
     }
-    if (target.discard) {
-      if (dragState && dragState.kind === "hand" &&
-          dragState.cardIds.length === 1 && !mustPlayWolf()) {
-        for (i = 0; i < game.hand.length; i += 1) {
-          if (game.hand[i].id === dragState.cardIds[0]) {
-            drawPile.classList.add(game.hand[i].type === "wolf" ?
-              "is-drop-invalid" : "is-drop-ready");
-            return;
-          }
-        }
-      }
+    if (target.drawPile) {
       drawPile.classList.add("is-drop-invalid");
       return;
     }
@@ -1140,7 +1220,7 @@
           }
         } else if (dragState && dragState.kind === "accessory") {
           accessory = findAccessoryById(dragState.accessoryId);
-          if (!accessory || !accessory.scored || !targetHouse ||
+          if (!accessory || accessory.type === "feed" || !accessory.scored || !targetHouse ||
               !targetHouse.builtMaterial) {
             houseNode.classList.add("is-drop-invalid");
             return;
@@ -1225,7 +1305,7 @@
   }
 
   function onCardPointerDown(event) {
-    if (event.button !== 0 || dragState) {
+    if (event.button !== 0 || dragState || game.dealing) {
       return;
     }
     dragState = {
@@ -1240,7 +1320,11 @@
   }
 
   function onAccessoryPointerDown(event) {
-    if (event.button !== 0 || dragState || game.status !== "playing") {
+    var accessory = findAccessoryById(event.currentTarget.getAttribute("data-accessory-id"));
+    if (event.button !== 0 || dragState || game.status !== "playing" || game.dealing) {
+      return;
+    }
+    if (accessory && accessory.type === "feed") {
       return;
     }
     dragState = {
@@ -1255,7 +1339,8 @@
   }
 
   function onPigPointerDown(event) {
-    if (event.button !== 0 || dragState || game.status !== "playing" || mustPlayWolf()) {
+    if (event.button !== 0 || dragState || game.status !== "playing" ||
+        game.dealing || mustPlayWolf()) {
       return;
     }
     dragState = {
@@ -1321,16 +1406,24 @@
 
     if (target) {
       if (dragKind === "pig") {
-        if (target.houseId) {
+        if (target.accessoryId) {
+          applyPigFeeding(target.accessoryId);
+        } else if (target.houseId) {
           applyPigProtection(target.houseId);
         } else {
-          game.lastMessage = "Only cards from your hand can be discarded.";
+          game.lastMessage = "Drop a pig onto a built house or scored feed.";
           render();
         }
       } else if (dragKind === "accessory" && target.houseId) {
         applyAccessoryAttach(accessoryId, target.houseId);
-      } else if (dragKind === "hand" && target.discard) {
-        applyCardDiscard(cardIds);
+      } else if (dragKind === "hand" && target.drawPile) {
+        selectedCardIds = cardIds.slice(0);
+        game.lastMessage = "Use Discard hand to shuffle your entire hand into the draw pile.";
+        render();
+        document.getElementById("gameMessage").focus();
+      } else if (typeof target.boarIndex === "number") {
+        game.lastMessage = "Boars are safe from wolves.";
+        render();
       } else if (typeof target.pigIndex === "number") {
         if (isWolfDrag(cardIds)) {
           applyCardPlay(cardIds, null);
@@ -1355,7 +1448,7 @@
       } else if (dragKind === "accessory") {
         game.lastMessage = "Drop the scored accessory onto a built house to attach it.";
       } else {
-        game.lastMessage = "Drop a pig onto a built house to protect it.";
+        game.lastMessage = "Drop a pig onto a built house or scored feed.";
       }
       render();
     }
@@ -1372,6 +1465,65 @@
       rulesDialog.showModal();
     } else {
       rulesDialog.setAttribute("open", "open");
+    }
+  }
+
+  function showDeck() {
+    var counts = {};
+    var types = Object.keys(PigsGame.cardNames);
+    var container = document.getElementById("deckCards");
+    var summary = document.getElementById("deckSummary");
+    var group;
+    var grid;
+    var heading;
+    var image;
+    var type;
+    var i;
+    var j;
+
+    for (i = 0; i < game.deck.length; i += 1) {
+      type = game.deck[i].type;
+      counts[type] = (counts[type] || 0) + 1;
+    }
+    summary.textContent = game.deck.length === 0 ?
+      "No cards remain in the draw pile." :
+      game.deck.length + " card" + (game.deck.length === 1 ? "" : "s") +
+        " remaining, grouped by type. Draw order is hidden.";
+    container.textContent = "";
+    for (i = 0; i < types.length; i += 1) {
+      type = types[i];
+      if (!counts[type]) {
+        continue;
+      }
+      group = element("section", "deck-group");
+      heading = element("h3", "", PigsGame.cardNames[type] + " (" + counts[type] + ")");
+      heading.id = "deck-group-" + type;
+      group.setAttribute("aria-labelledby", heading.id);
+      group.appendChild(heading);
+      grid = element("div", "deck-card-grid");
+      for (j = 0; j < counts[type]; j += 1) {
+        image = element("img");
+        image.src = PigsGame.cardImages[type];
+        image.alt = PigsGame.cardNames[type];
+        grid.appendChild(image);
+      }
+      group.appendChild(grid);
+      container.appendChild(group);
+    }
+    if (typeof deckDialog.showModal === "function") {
+      deckDialog.showModal();
+    } else {
+      deckDialog.setAttribute("open", "open");
+      closeDeckButton.focus();
+    }
+  }
+
+  function closeDeck() {
+    if (typeof deckDialog.close === "function") {
+      deckDialog.close();
+    } else {
+      deckDialog.removeAttribute("open");
+      viewDeckButton.focus();
     }
   }
 
@@ -1396,7 +1548,9 @@
   restartButton.addEventListener("click", startNewGame);
   endRestartButton.addEventListener("click", startNewGame);
   playCardButton.addEventListener("click", playSelectedCard);
-  discardCardButton.addEventListener("click", discardSelectedCard);
+  discardHandButton.addEventListener("click", discardHand);
+  viewDeckButton.addEventListener("click", showDeck);
+  closeDeckButton.addEventListener("click", closeDeck);
   document.addEventListener("pointermove", onPointerMove, true);
   document.addEventListener("pointerup", onPointerUp, true);
   document.addEventListener("pointercancel", onPointerCancel, true);

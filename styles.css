@@ -271,6 +271,11 @@ button:focus-visible {
   user-select: none;
 }
 
+.boar-life-card {
+  cursor: default;
+  touch-action: auto;
+}
+
 .pig-life-card.is-selected {
   border-radius: 4px;
   box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--paper-light);
@@ -541,7 +546,7 @@ button:focus-visible {
 
 .hand-layout {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
+  grid-template-columns: 110px minmax(0, 1fr) auto;
   align-items: start;
   gap: clamp(16px, 3vw, 30px);
 }
@@ -554,11 +559,6 @@ button:focus-visible {
   gap: 10px;
   padding-top: 6px;
   text-align: center;
-}
-
-.draw-pile.is-drop-ready .draw-pile-visual {
-  filter: drop-shadow(0 0 12px rgba(255, 242, 207, 0.9));
-  transform: translateY(-4px) scale(1.03);
 }
 
 .draw-pile.is-drop-invalid .draw-pile-visual {
@@ -626,6 +626,12 @@ button:focus-visible {
   font-size: 0.75rem;
 }
 
+.deck-view-button {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
 .hand-area {
   min-width: 0;
 }
@@ -680,6 +686,10 @@ button:focus-visible {
 
 .hand-card:disabled {
   cursor: default;
+}
+
+.hand-card.is-dealing:disabled {
+  opacity: 1;
 }
 
 .hand-card.is-dragging {
@@ -794,9 +804,9 @@ body.is-dragging {
   font-size: 1rem;
 }
 
-.discard-button {
-  min-width: 165px;
+.discard-hand-button {
   min-height: 46px;
+  align-self: center;
   padding: 9px 16px;
   font-size: 1rem;
 }
@@ -911,6 +921,59 @@ button:disabled {
   line-height: 1;
 }
 
+.deck-dialog {
+  width: min(calc(100% - 32px), 900px);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 0;
+  color: var(--ink);
+  background: var(--paper-light);
+  box-shadow: var(--shadow);
+}
+
+.deck-dialog::backdrop {
+  background: rgba(61, 29, 19, 0.6);
+}
+
+.deck-dialog-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 20px 60px 12px 24px;
+  background: var(--paper-light);
+}
+
+.deck-dialog-header h2 {
+  margin: 4px 0;
+}
+
+.deck-dialog-header p:last-child {
+  margin: 0;
+}
+
+.deck-cards {
+  padding: 0 24px 24px;
+}
+
+.deck-group h3 {
+  margin: 16px 0 8px;
+}
+
+.deck-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(75px, 1fr));
+  gap: 10px;
+}
+
+.deck-card-grid img {
+  display: block;
+  width: 100%;
+  max-width: 130px;
+  border-radius: 4px;
+}
+
 @media (max-width: 640px) {
   .title-screen {
     justify-content: center;
@@ -1004,6 +1067,11 @@ button:disabled {
     gap: 10px;
   }
 
+  .discard-hand-button {
+    grid-column: 2;
+    justify-self: end;
+  }
+
   .draw-pile {
     gap: 8px;
     padding-top: 0;
@@ -1043,8 +1111,7 @@ button:disabled {
     gap: 10px;
   }
 
-  .play-button,
-  .discard-button {
+  .play-button {
     width: 100%;
   }
 }
