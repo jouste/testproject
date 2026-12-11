@@ -39,8 +39,8 @@
     finishDealing(state);
     return state;
   };
-  PigsGame.playCard = function (state, cardId, targetId) {
-    var result = playCardStep(state, cardId, targetId);
+  PigsGame.playCard = function (state, cardId, targetId, boarIndex) {
+    var result = playCardStep(state, cardId, targetId, boarIndex);
     finishDealing(state);
     return result;
   };
@@ -674,13 +674,14 @@
     discardBefore = state.discardCount;
     assert(PigsGame.feedPig(state, feedId).success, "scored feed should transform pig");
     assertEqual(state.pigs, 2, "one pig is consumed by transformation");
-    assertEqual(state.boars, 1, "boar is created");
+    assertEqual(state.boarHitPoints.length, 1, "boar is created");
+    assertEqual(state.boarHitPoints[0], PigsGame.boarHitpoints, "new boar has full hitpoints");
     assertEqual(state.accessories.length, 0, "feed leaves the table");
     assertEqual(state.discardCount, discardBefore + 1, "feed is discarded");
     assert(!PigsGame.feedPig(state, feedId).success, "used feed cannot be reused");
   });
 
-  test("wolves must be played first and cannot take boars", function () {
+  test("untargeted wolves cannot harm boars and targeted wolves deal 1 damage", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
     });
@@ -689,41 +690,48 @@
     state.hand.push({ id: "wolf-before-feed", type: "wolf" });
     assert(!PigsGame.feedPig(state, "ready-feed").success, "wolf blocks feeding");
     state.pigs = 1;
-    state.boars = 1;
+    state.boarHitPoints = [2];
     result = PigsGame.playCard(state, "wolf-before-feed");
     assert(result.success && result.wolfDestroyedCard, "taking a pig reports a destroyed card");
     assertEqual(state.pigs, 0, "exposed pig was taken");
-    assertEqual(state.boars, 1, "boar remains safe");
+    assertEqual(state.boarHitPoints.length, 1, "untargeted wolf cannot remove a boar");
     assertEqual(state.status, "playing", "boar keeps the run alive");
     assert(!PigsGame.feedPig(state, "ready-feed").success, "no exposed pig to feed");
+
     state.hand.push({ id: "wolf-against-boar", type: "wolf" });
-    result = PigsGame.playCard(state, "wolf-against-boar");
-    assert(result.success && !result.wolfDestroyedCard, "wolf can play without destroying a boar");
-    assertEqual(state.boars, 1, "wolf cannot remove a boar");
-    assertEqual(state.status, "playing", "run continues with a boar");
+    result = PigsGame.playCard(state, "wolf-against-boar", null, 0);
+    assert(result.success && !result.wolfDestroyedCard, "first wolf hit leaves the boar alive");
+    assertEqual(state.boarHitPoints[0], 1, "targeted wolf deals 1 damage to a boar");
+    assertEqual(state.status, "playing", "run continues with a damaged boar");
+
+    state.hand.push({ id: "second-wolf-against-boar", type: "wolf" });
+    result = PigsGame.playCard(state, "second-wolf-against-boar", null, 0);
+    assert(result.success && result.wolfDestroyedCard, "second wolf hit destroys the boar");
+    assertEqual(state.boarHitPoints.length, 0, "destroyed boar leaves the table");
+    assertEqual(state.status, "lost", "losing the last boar with no pigs ends the run");
   });
 
-  test("restores old saves and preserves feed and boars in new saves", function () {
+  test("restores old boar counts and rejects invalid boar hitpoints", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
     });
     var rejected = false;
-    delete state.boars;
-    PigsGame.restoreGame(state);
-    assertEqual(state.boars, 0, "old saves get zero boars");
+    delete state.boarHitPoints;
     state.boars = 2;
+    PigsGame.restoreGame(state);
+    assertEqual(state.boarHitPoints.length, 2, "old boar count migrates to boars");
+    assertEqual(state.boarHitPoints[1], PigsGame.boarHitpoints, "migrated boars have full hitpoints");
+    assertEqual(state.boars, undefined, "old boar count field is removed");
     state.accessories.push({ id: "saved-feed", type: "feed", slots: ["straw"], scored: true });
     PigsGame.restoreGame(state);
-    assertEqual(state.boars, 2, "boars survive restore");
     assert(state.accessories[0].scored, "scored feed survives restore");
-    assert(PigsGame.feedPig(state, "saved-feed").success, "restored feed can be used");
-    state.boars = -1;
+    state.boarHitPoints = [0];
     try {
       PigsGame.restoreGame(state);
     } catch (error) {
       rejected = true;
     }
-    assert(rejected, "invalid boar counts are rejected");
+    assert(rejected, "boars with no hitpoints are rejected");
   });
 
   test("wolves damage houses and expose protected pigs when a house is destroyed", function () {

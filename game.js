@@ -5,6 +5,7 @@
   var HAND_SIZE = 5;
   var POINTS = { straw: 1, stick: 2, brick: 4 };
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
+  var BOAR_HITPOINTS = 2;
   var ACCESSORY_COSTS = { kettle: 1, chimney: 2, feed: 1 };
   var ACCESSORY_MATERIALS = { kettle: "brick", chimney: "stick", feed: "straw" };
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
@@ -43,6 +44,7 @@
     straw: "cards/hitpoint_straw.png",
     stick: "cards/hitpoint_stick.png",
     brick: "cards/hitpoint_brick.png",
+    boar: "cards/hitpoint_boar.png",
     gone: "cards/hitpoint_gone.png"
   };
 
@@ -194,7 +196,7 @@
       houses: [createHouse("house-0")],
       accessories: [],
       pigs: 3,
-      boars: 0,
+      boarHitPoints: [],
       dealing: false,
       waitingForPlayDraw: false,
       score: 0,
@@ -217,8 +219,12 @@
     var house;
     var accessory;
     var cards;
-    if (state && state.boars === undefined) {
-      state.boars = 0;
+    if (state && state.boarHitPoints === undefined) {
+      state.boarHitPoints = [];
+      for (i = 0; typeof state.boars === "number" && i < state.boars; i += 1) {
+        state.boarHitPoints.push(BOAR_HITPOINTS);
+      }
+      delete state.boars;
     }
     if (state && state.dealing === undefined) {
       state.dealing = false;
@@ -232,17 +238,24 @@
         Object.prototype.toString.call(state.hand) !== "[object Array]" ||
         Object.prototype.toString.call(state.houses) !== "[object Array]" ||
         Object.prototype.toString.call(state.accessories) !== "[object Array]" ||
-        typeof state.pigs !== "number" || typeof state.boars !== "number" ||
+        typeof state.pigs !== "number" ||
+        Object.prototype.toString.call(state.boarHitPoints) !== "[object Array]" ||
         typeof state.dealing !== "boolean" ||
         typeof state.waitingForPlayDraw !== "boolean" ||
         (state.waitingForPlayDraw && !state.dealing) ||
         (state.dealing && (state.status !== "playing" ||
           state.hand.length >= HAND_SIZE || state.deck.length === 0)) ||
-        state.boars < 0 || state.boars % 1 !== 0 || typeof state.score !== "number" ||
+        typeof state.score !== "number" ||
         typeof state.discardCount !== "number" || typeof state.wolvesDrawn !== "number" ||
         typeof state.nextHouseNumber !== "number" || typeof state.lastMessage !== "string" ||
         (state.status !== "playing" && typeof state.finalScore !== "number")) {
       throw new Error("The saved game has an invalid format.");
+    }
+    for (i = 0; i < state.boarHitPoints.length; i += 1) {
+      if (typeof state.boarHitPoints[i] !== "number" || state.boarHitPoints[i] % 1 !== 0 ||
+          state.boarHitPoints[i] < 1 || state.boarHitPoints[i] > BOAR_HITPOINTS) {
+        throw new Error("The saved game contains an invalid boar.");
+      }
     }
     cards = state.deck.concat(state.hand);
     for (i = 0; i < cards.length; i += 1) {
@@ -316,7 +329,7 @@
     return null;
   }
 
-  function playCard(state, cardId, houseId) {
+  function playCard(state, cardId, houseId, boarIndex) {
     var handIndex = -1;
     var card;
     var house;
@@ -326,6 +339,7 @@
     var hasKettle;
     var hasChimney;
     var pigTaken;
+    var boarDestroyed;
     var message;
 
     if (state.status !== "playing") {
@@ -351,6 +365,34 @@
     }
 
     if (card.type === "wolf") {
+      if (boarIndex !== null && boarIndex !== undefined) {
+        if (typeof boarIndex !== "number" || boarIndex % 1 !== 0 ||
+            boarIndex < 0 || boarIndex >= state.boarHitPoints.length) {
+          return { success: false, error: "That boar is no longer on the table." };
+        }
+
+        state.hand.splice(handIndex, 1);
+        state.discardCount += 1;
+        state.boarHitPoints[boarIndex] -= 1;
+        boarDestroyed = state.boarHitPoints[boarIndex] <= 0;
+        if (boarDestroyed) {
+          state.boarHitPoints.splice(boarIndex, 1);
+          message = "The wolf destroyed a boar.";
+          if (state.pigs === 0 && protectedPigCount(state) === 0 &&
+              state.boarHitPoints.length === 0) {
+            state.lastMessage = message;
+            finish(state, "lost", "The wolf destroyed your last boar. Your run is over.");
+            return { success: true, message: state.lastMessage, wolfDestroyedCard: true };
+          }
+        } else {
+          message = "The wolf hit a boar. " + state.boarHitPoints[boarIndex] +
+            " hitpoint" + (state.boarHitPoints[boarIndex] === 1 ? "" : "s") + " remain.";
+        }
+        state.lastMessage = message;
+        refillHand(state, true);
+        return { success: true, message: state.lastMessage, wolfDestroyedCard: boarDestroyed };
+      }
+
       if (houseId !== null && houseId !== undefined) {
         house = findHouse(state, houseId);
         if (!house || !house.builtMaterial) {
@@ -418,7 +460,7 @@
       if (state.pigs > 0) {
         state.pigs -= 1;
       }
-      if (state.pigs === 0 && protectedPigCount(state) === 0 && state.boars === 0) {
+      if (state.pigs === 0 && protectedPigCount(state) === 0 && state.boarHitPoints.length === 0) {
         finish(state, "lost", "A wolf took your last unprotected pig. Your run is over.");
         return { success: true, message: state.lastMessage, wolfDestroyedCard: pigTaken };
       }
@@ -717,7 +759,7 @@
       return { success: false, error: "There are no exposed pigs to feed." };
     }
     state.pigs -= 1;
-    state.boars += 1;
+    state.boarHitPoints.push(BOAR_HITPOINTS);
     for (i = 0; i < state.accessories.length; i += 1) {
       if (state.accessories[i].id === feedId) {
         state.accessories.splice(i, 1);
@@ -725,7 +767,7 @@
       }
     }
     state.discardCount += 1;
-    state.lastMessage = "The pig ate the feed and became a boar, safe from wolves.";
+    state.lastMessage = "The pig ate the feed and became a boar with " + BOAR_HITPOINTS + " hitpoints.";
     return { success: true, message: state.lastMessage };
   }
 
@@ -769,6 +811,7 @@
     feedPig: feedPig,
     hitpointImages: HITPOINT_IMAGES,
     hitpoints: HITPOINTS,
+    boarHitpoints: BOAR_HITPOINTS,
     playCard: playCard,
     playCards: playCards,
     protectPig: protectPig,

@@ -291,8 +291,27 @@ button:focus-visible {
 }
 
 .boar-life-card {
+  position: relative;
   cursor: default;
   touch-action: auto;
+}
+
+.boar-hitpoints {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.boar-hitpoint {
+  display: block;
+  width: 30%;
+  max-width: 44px;
+  height: auto;
 }
 
 .pig-life-card.is-selected {

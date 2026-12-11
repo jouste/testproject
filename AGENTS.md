@@ -32,16 +32,19 @@ decision changes.
   be moved into a built house, one pig per house. A destroyed house exposes its
   pig and loses its attached accessories.
 - Wolves in hand must be played before other cards or table actions. A wolf can
-  remove one exposed pig or hit a built house for 1 hitpoint; the house is
-  destroyed at zero. If no pig is exposed, an untargeted wolf cannot harm
-  protected pigs or boars. Losing the last pig and boar ends the run.
+  remove one exposed pig, hit a built house for 1 hitpoint (destroyed at zero),
+  or hit a boar for 1 hitpoint (destroyed at zero). If no pig is exposed, an
+  untargeted wolf cannot harm protected pigs or boars. Losing the last pig and
+  boar ends the run.
 - A kettle costs 1 brick and a chimney costs 2 sticks. Score each separately,
   then attach it to a built house; they award no points and appear as small
   cards on the house. A wolf attacking a house with both wins the game. Older
   unfinished chimneys retain credit for previously supplied bricks.
 - Feed costs 1 straw and scores 1 point. Move an exposed pig onto scored feed
-  to make a boar; the feed is discarded after one use. Boars remain exposed
-  on the table, count as surviving lives, and are immune to wolves.
+  to make a boar with 2 hitpoints (`state.boarHitPoints`); the feed is discarded
+  after one use. Boars remain exposed on the table, count as surviving lives,
+  and are shown with the boar hitpoint graphic. Only a wolf dropped onto a boar
+  can damage it; boars cannot be targeted by clicking.
 - When the draw pile becomes empty, resolve wolves in hand before ending the
   run with its final score. Victory and defeat use the supplied end artwork.
 
@@ -58,7 +61,10 @@ decision changes.
   without revealing draw order.
 - Draw cards individually, 500 ms apart. After playing a card, wait 1.5 seconds
   before the first replacement. Block game actions during a deal. Each drawn
-  card plays `sounds/card-draw.mp3` from `app.js`.
+  card plays `sounds/card-draw.mp3`, and each successfully played card or
+  batch plays `sounds/card-play.mp3`, and selecting a hand card plays
+  `sounds/card-select.mp3`, and discarding the hand plays `sounds/discard.mp3`;
+  all are triggered from `app.js`.
 - Progress is saved in browser local storage and can be continued later.
   Preserve existing saves and deck contents when rules or the deck change;
   `restoreGame` migrates older save fields. Save each deal step so an interrupted

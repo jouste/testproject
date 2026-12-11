@@ -29,12 +29,15 @@
   var dragGhost = null;
   var suppressClickCardId = null;
   var cardDrawSoundPath = "sounds/card-draw.mp3";
+  var cardPlaySoundPath = "sounds/card-play.mp3";
+  var cardSelectSoundPath = "sounds/card-select.mp3";
+  var discardSoundPath = "sounds/discard.mp3";
 
-  function playCardDrawSound() {
-    var sound = new Audio(cardDrawSoundPath);
+  function playSound(path) {
+    var sound = new Audio(path);
     var playing = sound.play();
-    if (playing && typeof playing.catch === "function") {
-      playing.catch(function () {});
+    if (playing && typeof playing.then === "function") {
+      playing.then(null, function () {});
     }
   }
   var suppressClickPigIndex = null;
@@ -502,10 +505,13 @@
     var board = document.getElementById("houseCards");
     var button;
     var image;
+    var hitpointRow;
+    var hitpointImage;
     var i;
+    var j;
 
     board.setAttribute("aria-label", "Houses, " + game.accessories.length +
-      " project cards, " + game.pigs + " exposed pig cards, and " + game.boars + " boar cards");
+      " project cards, " + game.pigs + " exposed pig cards, and " + game.boarHitPoints.length + " boar cards");
     for (i = 0; i < game.pigs; i += 1) {
       button = element("button", "pig-life-card" +
         (selectedPigIndex === i ? " is-selected" : "") +
@@ -527,17 +533,28 @@
       button.addEventListener("click", onPigClick);
       board.appendChild(button);
     }
-    for (i = 0; i < game.boars; i += 1) {
+    for (i = 0; i < game.boarHitPoints.length; i += 1) {
       button = element("div", "pig-life-card boar-life-card");
       button.setAttribute("role", "img");
-      button.setAttribute("aria-label", "Boar " + (i + 1) + " of " + game.boars +
-        ", safe from wolves");
+      button.setAttribute("aria-label", "Boar " + (i + 1) + " of " + game.boarHitPoints.length +
+        ", " + game.boarHitPoints[i] + " of " + PigsGame.boarHitpoints + " hitpoints remaining");
       button.setAttribute("data-boar-index", String(i));
       image = element("img", "pig-life-art");
       image.src = PigsGame.cardImages.boar;
       image.alt = "";
       image.setAttribute("draggable", "false");
       button.appendChild(image);
+      hitpointRow = element("div", "boar-hitpoints");
+      for (j = 0; j < PigsGame.boarHitpoints; j += 1) {
+        hitpointImage = element("img", "boar-hitpoint");
+        hitpointImage.src = j < game.boarHitPoints[i] ?
+          PigsGame.hitpointImages.boar :
+          PigsGame.hitpointImages.gone;
+        hitpointImage.alt = "";
+        hitpointImage.setAttribute("draggable", "false");
+        hitpointRow.appendChild(hitpointImage);
+      }
+      button.appendChild(hitpointRow);
       board.appendChild(button);
     }
   }
@@ -779,7 +796,7 @@
           document.getElementById("gameMessage").textContent = result.error;
           return;
         }
-        playCardDrawSound();
+        playSound(cardDrawSoundPath);
         saveGame();
         render();
         if (game.status !== "playing") {
@@ -831,6 +848,9 @@
     } else {
       selectedCardIds = selectedCardIds.length === 1 && selectedCardIds[0] === cardId ?
         [] : [cardId];
+    }
+    if (selectedCardIds.indexOf(cardId) >= 0) {
+      playSound(cardSelectSoundPath);
     }
     render("card", cardId);
   }
@@ -911,7 +931,7 @@
     render("pig", String(pigIndex));
   }
 
-  function applyCardPlay(cardIds, targetId) {
+  function applyCardPlay(cardIds, targetId, boarIndex) {
     var cards = [];
     var card = null;
     var targetHouse;
@@ -938,12 +958,14 @@
     } else if (cardIds.length > 1) {
       result = { success: false, error: "Only matching material cards can be played together." };
     } else {
-      result = PigsGame.playCard(game, card.id, card.type === "wolf" ? targetId : null);
+      result = PigsGame.playCard(game, card.id, card.type === "wolf" ? targetId : null,
+        card.type === "wolf" ? boarIndex : undefined);
     }
     if (!result.success) {
       game.lastMessage = result.error;
       selectedCardIds = cardIds.slice(0);
     } else {
+      playSound(cardPlaySoundPath);
       selectedCardIds = [];
       wolfTargetHouseId = null;
       if (card.type === "house") {
@@ -993,6 +1015,7 @@
     if (!result.success) {
       game.lastMessage = result.error;
     } else {
+      playSound(discardSoundPath);
       selectedCardIds = [];
       selectedPigIndex = null;
       selectedAccessoryId = null;
@@ -1162,7 +1185,8 @@
     if (typeof target.boarIndex === "number") {
       boarNode = document.querySelector('[data-boar-index="' + target.boarIndex + '"]');
       if (boarNode) {
-        boarNode.classList.add("is-drop-invalid");
+        boarNode.classList.add(dragState && dragState.kind === "hand" &&
+          isWolfDrag(dragState.cardIds) ? "is-drop-ready" : "is-drop-invalid");
       }
       return;
     }
@@ -1439,8 +1463,14 @@
         render();
         document.getElementById("gameMessage").focus();
       } else if (typeof target.boarIndex === "number") {
-        game.lastMessage = "Boars are safe from wolves.";
-        render();
+        if (isWolfDrag(cardIds)) {
+          applyCardPlay(cardIds, null, target.boarIndex);
+        } else {
+          selectedCardIds = cardIds.slice(0);
+          game.lastMessage = "Only a wolf can be dropped on a boar to damage it.";
+          render();
+          document.getElementById("gameMessage").focus();
+        }
       } else if (typeof target.pigIndex === "number") {
         if (isWolfDrag(cardIds)) {
           applyCardPlay(cardIds, null);
