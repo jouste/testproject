@@ -45,7 +45,11 @@ decision changes.
   be played at the limit (`TABLE_FULL_MESSAGE`), but materials can still go to
   houses. Clearing a scored item frees a slot. A full table of unbuildable
   cards can stall until a wolf or drawn card frees a slot; this is accepted.
-- Points come only from clearing. A built house left uncleared when the run
+- Clearing pays points, and so does playing cards: the Nth card played since the
+  last discard is worth N points (`recordCardPlayed`), added to the score. The
+  `playPoints` counter above the discard button shows that streak and resets to
+  zero on discard, but the score keeps the points already earned.
+- Points come from clearing and from the play streak. A built house left uncleared when the run
   ends scores nothing.
 - A played pig adds a life. Exposed pigs appear as regular table cards and can
   be moved into a built house. A built house holds up to its material's cost in

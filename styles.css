@@ -879,6 +879,26 @@ body.is-dragging {
   fill: currentColor;
 }
 
+.discard-column {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.play-points {
+  margin: 0;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 2px 8px;
+  color: var(--paper-light);
+  background: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 .discard-hand-button {
   flex: 0 0 auto;
   width: 56px;

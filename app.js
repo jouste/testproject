@@ -758,6 +758,7 @@
 
   function renderStatus() {
     document.getElementById("scoreValue").textContent = String(game.score);
+    document.getElementById("playPoints").textContent = "Plays: " + game.playPoints;
     document.getElementById("deckValue").textContent = String(game.deck.length);
     document.getElementById("gameMessage").textContent = game.waitingForPlayDraw ?
       game.lastMessage + " Drawing a card shortly." :

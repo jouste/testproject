@@ -405,7 +405,7 @@
     result = PigsGame.playCard(state, card.id, state.houses[0].id);
     assert(result.success, "straw card should play");
 
-    assertEqual(state.score, 0, "building awards no points until the house is cleared");
+    assertEqual(state.score, state.playPoints, "building earns only play points until the house is cleared");
     assertEqual(state.houses[0].slots.length, 0, "cleared house");
     assertEqual(state.houses[0].builtMaterial, "straw", "built material");
     assertEqual(state.houses[0].hitPoints.length, 1, "straw house hitpoints");
@@ -435,7 +435,7 @@
 
     result = PigsGame.playCards(state, stickIds, state.houses[0].id);
     assert(result.success, "two sticks should play together");
-    assertEqual(state.score, 0, "batch stick score waits for clearing");
+    assertEqual(state.score, state.playPoints, "batch stick score earns only play points");
     assertEqual(state.houses[0].slots.length, 0, "completed house slots");
     assertEqual(state.houses[0].builtMaterial, "stick", "built material");
     assertEqual(state.houses[0].hitPoints.length, 2, "stick house hitpoints");
@@ -469,7 +469,7 @@
     assert(!result.success, "overflowing batch should be rejected");
     assertEqual(state.houses[0].slots.length, 1, "slots after rejection");
     assertEqual(state.hand.length, 5, "hand after rejection");
-    assertEqual(state.score, 0, "score after rejection");
+    assertEqual(state.score, state.playPoints, "score after rejection");
   });
 
   test("rejects batches with different material types without changing state", function () {
@@ -524,7 +524,7 @@
         assert(result.success, materials[m] + " card should play");
         plays += 1;
       }
-      assertEqual(state.score, 0, materials[m] + " build awards no points");
+      assertEqual(state.score, state.playPoints, materials[m] + " build earns only play points");
       assertEqual(state.houses[0].builtMaterial, materials[m], materials[m] + " built material");
       assertEqual(state.houses[0].hitPoints.length, expectedCost[m],
         materials[m] + " house hitpoints");
@@ -599,7 +599,7 @@
     assert(result.success, "second stick should score a chimney");
     assert(state.accessories[0].scored, "kettle should be scored");
     assert(state.accessories[1].scored, "chimney should be scored");
-    assertEqual(state.score, 0, "accessories should not award points");
+    assertEqual(state.score, state.playPoints, "accessories should not award points");
     assert(!PigsGame.attachAccessory(state, kettle.id, state.houses[0].id).success,
       "accessories require a built house");
 
@@ -677,11 +677,11 @@
     assertEqual(state.pigs, 3, "pigs remain after invalid actions");
     assert(PigsGame.playCard(state, strawId, feedId).success, "straw should score feed");
     assert(state.accessories[0].scored, "feed is scored");
-    assertEqual(state.score, 0, "feed awards no points until cleared");
+    assertEqual(state.score, state.playPoints, "feed earns only play points until cleared");
     state.hand.push({ id: "extra-feed-straw", type: "straw" });
     assert(!PigsGame.playCard(state, "extra-feed-straw", feedId).success,
       "scored feed cannot score again");
-    assertEqual(state.score, 0, "feed scores only once");
+    assertEqual(state.score, state.playPoints, "feed scores only once");
     state.houses[0].builtMaterial = "straw";
     assert(!PigsGame.attachAccessory(state, feedId, state.houses[0].id).success,
       "feed cannot attach to a house");
@@ -776,7 +776,7 @@
     assert(result.wolfDestroyedCard, "destroyed house reports a destroyed card");
     assertEqual(state.houses.length, 0, "destroyed house leaves the board");
     assertEqual(state.pigs, 1, "protected pig becomes exposed");
-    assertEqual(state.score, 0, "destroying a house does not roll back its score");
+    assertEqual(state.score, state.playPoints, "destroying a house does not roll back its score");
   });
 
   test("wins when a wolf attacks a house with a kettle and chimney", function () {
@@ -804,7 +804,7 @@
     assert(result.success, "wolf attack should be accepted");
     assert(!result.wolfDestroyedCard, "winning attack does not destroy a card");
     assertEqual(state.status, "won", "game status");
-    assertEqual(state.finalScore, 4, "final score");
+    assertEqual(state.finalScore, state.score, "final score includes the played wolf");
     assertEqual(state.houses[0], house, "winning house remains intact");
     assertEqual(house.hitPoints[0], true, "winning attack does not damage the house");
   });
@@ -1081,6 +1081,39 @@
     assertEqual(state.score, 2, "loose chimney pays 2");
     assert(PigsGame.clearScoredItem(state, "scored-kettle").success, "scored kettle should clear");
     assertEqual(state.score, 2, "loose kettle pays nothing");
+  });
+
+  test("each card played is worth one more point than the last until the hand is discarded", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["pig", "pig", "pig", "pig"])
+    });
+
+    state.hand = [{ id: "p1", type: "pig" }, { id: "p2", type: "pig" }];
+    assert(PigsGame.playCard(state, "p1").success, "first pig should play");
+    assert(PigsGame.playCard(state, "p2").success, "second pig should play");
+    assertEqual(state.playPoints, 3, "cards are worth 1 and then 2 points");
+    assertEqual(state.score, 3, "play points add to the score");
+
+    assert(PigsGame.discardHand(state).success, "hand should be discarded");
+    assertEqual(state.playPoints, 0, "discarding resets the play counter");
+    assertEqual(state.score, 3, "discarding keeps points already earned");
+
+    state.pigs = 0;
+    state.hand = [{ id: "p3", type: "pig" }];
+    assert(PigsGame.playCard(state, "p3").success, "pig after discard should play");
+    assertEqual(state.playPoints, 1, "the streak starts again at 1 point");
+  });
+
+  test("older saves without a play counter load with it set to zero", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+
+    delete state.playPoints;
+    delete state.cardsSinceDiscard;
+    state = PigsGame.restoreGame(state);
+    assertEqual(state.playPoints, 0, "missing play points default to zero");
+    assertEqual(state.cardsSinceDiscard, 0, "missing card streak defaults to zero");
   });
 
   test("older saves do not pay again for houses and feed they already scored", function () {

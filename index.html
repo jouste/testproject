@@ -63,7 +63,10 @@
             </div>
             <div id="hand" class="hand" aria-label="Cards in your hand"></div>
           </div>
-          <button id="discardHandButton" class="discard-hand-button" type="button" aria-label="Discard hand"></button>
+          <div class="discard-column">
+            <p id="playPoints" class="play-points" aria-live="polite" title="Points from cards played since your last discard">Plays: 0</p>
+            <button id="discardHandButton" class="discard-hand-button" type="button" aria-label="Discard hand"></button>
+          </div>
         </section>
 
         <p id="gameSaveNotice" class="save-notice" role="status" hidden></p>
@@ -93,7 +96,7 @@
           <li>Build a house with matching materials: 1 straw, 2 sticks, or 3 bricks. The house is then permanently built and cannot take more materials. Drag a built house onto the scoring area to clear it and score its material points: 1 for straw, 2 for sticks, or 3 for bricks, plus its contents.</li>
           <li>Built houses have 1 straw, 2 stick, or 3 brick hitpoints. Each wolf attack uses one hitpoint; a house with none left is destroyed, and its pig becomes exposed.</li>
           <li>You can select and play several matching material cards together, as long as they fit in the house.</li>
-          <li>Use the discard button to shuffle your entire hand back into the draw pile and draw five cards. You may draw some of the same cards again. Wolves must be played first.</li>
+          <li>Use the discard button to shuffle your entire hand back into the draw pile and draw five cards. You may draw some of the same cards again. Wolves must be played first. Each card you play is worth one point plus one for every card played since your last discard; the counter above the discard button tracks these points and resets when you discard.</li>
           <li>Choose View deck to see the remaining draw-pile cards grouped by type; their draw order stays hidden.</li>
           <li>Drag an exposed pig card from the table onto a built house to protect it. A built house holds pigs and attached accessories combined: straw 1, stick 2, brick 3.</li>
           <li>Drag a card onto a house, or onto the table to use the selected house. House and pig cards can be dropped on the table.</li>

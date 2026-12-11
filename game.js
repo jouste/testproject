@@ -169,6 +169,15 @@
       state.boarHitPoints.length;
   }
 
+  // Each card played from the hand is worth one more point than the card before it
+  // since the last discard: 1, then 2, then 3, and so on.
+  function recordCardPlayed(state) {
+    var points = state.cardsSinceDiscard + 1;
+    state.cardsSinceDiscard += 1;
+    state.playPoints += points;
+    state.score += points;
+  }
+
   function drawNextCard(state) {
     var card;
     if (!state.dealing || state.status !== "playing") {
@@ -212,7 +221,8 @@
       dealing: false,
       waitingForPlayDraw: false,
       score: 0,
-      pointsOnClear: true,
+      playPoints: 0,
+      cardsSinceDiscard: 0,
       finalScore: null,
       status: "playing",
       discardCount: 0,
@@ -245,6 +255,10 @@
     if (state && state.waitingForPlayDraw === undefined) {
       state.waitingForPlayDraw = false;
     }
+    if (state && state.playPoints === undefined) {
+      state.playPoints = 0;
+      state.cardsSinceDiscard = 0;
+    }
     if (!state || state.status !== "playing" && state.status !== "won" &&
         state.status !== "lost" && state.status !== "complete" ||
         Object.prototype.toString.call(state.deck) !== "[object Array]" ||
@@ -259,6 +273,7 @@
         (state.dealing && (state.status !== "playing" ||
           state.hand.length >= HAND_SIZE || state.deck.length === 0)) ||
         typeof state.score !== "number" ||
+        typeof state.playPoints !== "number" || typeof state.cardsSinceDiscard !== "number" ||
         typeof state.discardCount !== "number" || typeof state.wolvesDrawn !== "number" ||
         typeof state.nextHouseNumber !== "number" || typeof state.lastMessage !== "string" ||
         (state.status !== "playing" && typeof state.finalScore !== "number")) {
@@ -414,6 +429,7 @@
 
         state.hand.splice(handIndex, 1);
         state.discardCount += 1;
+        recordCardPlayed(state);
         state.boarHitPoints[boarIndex] -= 1;
         boarDestroyed = state.boarHitPoints[boarIndex] <= 0;
         if (boarDestroyed) {
@@ -448,6 +464,7 @@
         if (hasKettle && hasChimney) {
           state.hand.splice(handIndex, 1);
           state.discardCount += 1;
+          recordCardPlayed(state);
           finish(state, "won",
             "The wolf attacked a house with a kettle and chimney. You win!");
           return { success: true, message: state.lastMessage, wolfDestroyedCard: false };
@@ -465,6 +482,7 @@
 
         state.hand.splice(handIndex, 1);
         state.discardCount += 1;
+        recordCardPlayed(state);
         house.hitPoints[hitpointIndex] = false;
         hitpointsLeft = 0;
         for (i = 0; i < house.hitPoints.length; i += 1) {
@@ -498,6 +516,7 @@
 
       state.hand.splice(handIndex, 1);
       state.discardCount += 1;
+      recordCardPlayed(state);
       pigTaken = state.pigs > 0;
       if (state.pigs > 0) {
         state.pigs -= 1;
@@ -523,6 +542,7 @@
       }
       state.hand.splice(handIndex, 1);
       house = createHouse("house-" + state.nextHouseNumber);
+      recordCardPlayed(state);
       state.nextHouseNumber += 1;
       state.houses.push(house);
       message = "You added a new house to the table.";
@@ -531,6 +551,7 @@
         return { success: false, error: TABLE_FULL_MESSAGE };
       }
       state.hand.splice(handIndex, 1);
+      recordCardPlayed(state);
       state.accessories.push({
         id: card.id,
         type: card.type,
@@ -545,6 +566,7 @@
         return { success: false, error: TABLE_FULL_MESSAGE };
       }
       state.hand.splice(handIndex, 1);
+      recordCardPlayed(state);
       state.pigs += 1;
       state.discardCount += 1;
       message = "You played a pig and gained one life.";
@@ -576,6 +598,8 @@
       state.deck.push(state.hand[i]);
     }
     state.hand = [];
+    state.cardsSinceDiscard = 0;
+    state.playPoints = 0;
     shuffle(state.deck, state.random);
     state.lastMessage = "You shuffled your hand into the draw pile and drew a new hand.";
     refillHand(state);
@@ -677,6 +701,7 @@
       }
     }
     for (i = 0; i < cards.length; i += 1) {
+      recordCardPlayed(state);
       if (house) {
         house.slots.push(cardType);
       } else {
