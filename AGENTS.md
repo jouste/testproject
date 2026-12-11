@@ -69,7 +69,8 @@ decision changes.
   to make a boar with 2 hitpoints (`state.boarHitPoints`); the feed is discarded
   after one use. Boars remain exposed on the table, count as surviving lives,
   and are shown with the boar hitpoint graphic. Only a wolf dropped onto a boar
-  can damage it; boars cannot be targeted by clicking.
+  can damage it, and wolves played on boars score no points; boars cannot be
+  targeted by clicking.
 - When the draw pile becomes empty, resolve wolves in hand before ending the
   run with its final score. Victory and defeat use the supplied end artwork.
 

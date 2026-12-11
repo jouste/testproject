@@ -698,6 +698,7 @@
     assertEqual(state.status, "playing", "boar keeps the run alive");
     assert(!PigsGame.feedPig(state, "ready-feed").success, "no exposed pig to feed");
 
+    var scoreBeforeBoarHits = state.score;
     state.hand.push({ id: "wolf-against-boar", type: "wolf" });
     result = PigsGame.playCard(state, "wolf-against-boar", null, 0);
     assert(result.success && !result.wolfDestroyedCard, "first wolf hit leaves the boar alive");
@@ -708,6 +709,7 @@
     result = PigsGame.playCard(state, "second-wolf-against-boar", null, 0);
     assert(result.success && result.wolfDestroyedCard, "second wolf hit destroys the boar");
     assertEqual(state.boarHitPoints.length, 0, "destroyed boar leaves the table");
+    assertEqual(state.score, scoreBeforeBoarHits, "wolves played on boars score no points");
     assertEqual(state.status, "lost", "losing the last boar with no pigs ends the run");
   });
 

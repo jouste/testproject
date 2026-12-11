@@ -903,8 +903,9 @@ body.is-dragging {
 
 .discard-hand-button {
   flex: 0 0 auto;
-  width: 56px;
-  height: 56px;
+  width: clamp(48px, 12vmin, 140px);
+  aspect-ratio: 276 / 283;
+  height: auto;
   padding: 0;
   border: 0;
   background: url("cards/discard-hand-button-up.png") center / contain no-repeat;
@@ -1184,11 +1185,6 @@ button:disabled {
   }
 
   .icon-button,
-  .discard-hand-button {
-    width: 48px;
-    height: 48px;
-  }
-
   .hand-card + .hand-card {
     margin-left: -16px;
   }

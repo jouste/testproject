@@ -445,7 +445,6 @@
 
         state.hand.splice(handIndex, 1);
         state.discardCount += 1;
-        recordCardPlayed(state);
         state.boarHitPoints[boarIndex] -= 1;
         boarDestroyed = state.boarHitPoints[boarIndex] <= 0;
         if (boarDestroyed) {
