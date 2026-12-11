@@ -204,7 +204,7 @@
       deck: deck,
       random: random,
       hand: [],
-      houses: [createHouse("house-0")],
+      houses: [],
       accessories: [],
       pigs: 3,
       boarHitPoints: [],

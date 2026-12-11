@@ -22,7 +22,7 @@ decision changes.
 
 ## Rules and deck
 
-- A new game starts with one house, three exposed pigs, and a hand of five.
+- A new game starts with no house, three exposed pigs, and a hand of five.
   The shuffled 55-card deck contains 4 houses, 11 straw, 9 sticks, 8 bricks,
   8 pigs, 6 wolves, 3 kettles, 2 chimneys, and 4 feed.
 - A house is built using matching materials for its cost (`HOUSE_COSTS`): straw

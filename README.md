@@ -4,7 +4,7 @@ A single-player card game built around the artwork in `cards/`. The game runs di
 
 ## Play
 
-Open `index.html` in a browser. Choose **New game** to start with one house, three pigs, and five cards. Saved games keep their existing pigs.
+Open `index.html` in a browser. Choose **New game** to start with three pigs and five cards; play a house card to get your first house. Saved games keep their existing pigs.
 
 New games use a 55-card deck: 4 houses, 11 straw, 9 sticks, 8 bricks, 8 pigs, 6 wolves, 3 kettles, 2 chimneys, and 4 feed. Saved games keep their existing decks.
 

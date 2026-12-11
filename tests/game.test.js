@@ -34,10 +34,23 @@
   }
 
   // The existing rules tests check outcomes after a complete deal.
+  // Most rule tests begin with a house on the table, as the player's first build.
+  function addTestHouse(state) {
+    state.houses.push({
+      id: "house-0",
+      slots: [],
+      builtMaterial: null,
+      hitPoints: [],
+      protectedPigs: 0,
+      accessories: []
+    });
+    return state;
+  }
+
   PigsGame.startGame = function (options) {
     var state = startGameStep(options);
     finishDealing(state);
-    return state;
+    return addTestHouse(state);
   };
   PigsGame.playCard = function (state, cardId, targetId, boarIndex) {
     var result = playCardStep(state, cardId, targetId, boarIndex);
@@ -109,9 +122,9 @@
   });
 
   test("deals the opening hand one card at a time and blocks actions until finished", function () {
-    var state = startGameStep({
+    var state = addTestHouse(startGameStep({
       deck: createDeckWithTopCards(["straw", "wolf", "pig", "stick", "straw"])
-    });
+    }));
     var deckSize = state.deck.length;
     assertEqual(state.hand.length, 1, "first card is dealt immediately");
     assert(state.dealing, "additional cards are pending");
@@ -141,9 +154,9 @@
   });
 
   test("batch plays wait for the first draw while discarded hands deal immediately", function () {
-    var state = startGameStep({
+    var state = addTestHouse(startGameStep({
       deck: createDeckWithTopCards(["stick", "stick", "straw", "straw", "stick"])
-    });
+    }));
     var stickIds = [];
     var i;
     finishDealing(state);
@@ -177,9 +190,9 @@
     var i;
     var card;
     for (i = 0; i < types.length; i += 1) {
-      state = startGameStep({
+      state = addTestHouse(startGameStep({
         deck: createDeckWithTopCards([types[i], "brick", "stick", "house"])
-      });
+      }));
       finishDealing(state);
       card = state.hand[0];
       deckSize = state.deck.length;
@@ -208,11 +221,12 @@
     assert(!state.waitingForPlayDraw, "no draw is pending when the deck is empty");
   });
 
-  test("starts with one house, three pigs, and a five-card hand", function () {
-    var state = PigsGame.startGame({
+  test("starts with no house, three pigs, and a five-card hand", function () {
+    var state = startGameStep({
       deck: createFullDeckWithSafeTop()
     });
-    assertEqual(state.houses.length, 1, "starting houses");
+    finishDealing(state);
+    assertEqual(state.houses.length, 0, "starting houses");
     assertEqual(state.pigs, 3, "starting pigs");
     assertEqual(state.hand.length, PigsGame.handSize, "starting hand");
     assertEqual(state.deck.length, 50, "remaining deck");
