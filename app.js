@@ -1260,6 +1260,14 @@
     return null;
   }
 
+  function setScoringArt(fileName) {
+    var art = document.querySelector("#scoringArea .scoring-area-art");
+    var path = "cards/" + fileName;
+    if (art && art.getAttribute("src") !== path) {
+      art.setAttribute("src", path);
+    }
+  }
+
   function updateDropHighlight(target) {
     var dropTargets = document.querySelectorAll(
       ".house-target.is-drop-ready, .house-target.is-drop-invalid, " +
@@ -1288,10 +1296,12 @@
     drawPile.classList.remove("is-drop-invalid");
     scoringArea.classList.remove("is-drop-ready");
     scoringArea.classList.remove("is-drop-invalid");
+    setScoringArt("score-area01.png");
     if (!target) {
       return;
     }
     if (target.scoringArea) {
+      setScoringArt("score-area02.png");
       scoringArea.classList.add(canClearDrag() ? "is-drop-ready" : "is-drop-invalid");
       return;
     }
