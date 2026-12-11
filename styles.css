@@ -882,11 +882,19 @@ body.is-dragging {
 }
 
 .discard-column {
+  --discard-size: clamp(48px, 12vmin, 140px);
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   gap: 6px;
+}
+
+.discard-wolf {
+  display: block;
+  width: var(--discard-size);
+  height: auto;
+  pointer-events: none;
 }
 
 .play-points {
@@ -903,7 +911,7 @@ body.is-dragging {
 
 .discard-hand-button {
   flex: 0 0 auto;
-  width: clamp(48px, 12vmin, 140px);
+  width: var(--discard-size);
   aspect-ratio: 276 / 283;
   height: auto;
   padding: 0;
