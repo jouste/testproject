@@ -848,6 +848,7 @@ body.is-dragging {
   background: url("cards/discard-hand-button-up.png") center / contain no-repeat;
   box-shadow: none;
   cursor: pointer;
+  transition: transform 80ms ease;
 }
 
 .discard-hand-button:hover:not(:disabled) {
@@ -856,6 +857,7 @@ body.is-dragging {
 
 .discard-hand-button:active:not(:disabled) {
   background-image: url("cards/discard-hand-button-down.png");
+  transform: scale(1.2);
 }
 
 .discard-hand-button:disabled {
