@@ -40,8 +40,8 @@
     var i;
     for (i = 0; i < 4; i += 1) {
       card = deck[i];
-      deck[i] = deck[36 + i];
-      deck[36 + i] = card;
+      deck[i] = deck[deck.length - 4 + i];
+      deck[deck.length - 4 + i] = card;
     }
     return deck;
   }
@@ -52,20 +52,20 @@
     WScript.Echo("PASS " + name);
   }
 
-  test("creates the specified 45-card deck", function () {
+  test("creates the specified 51-card deck", function () {
     var deck = PigsGame.createDeck();
     var counts = {};
     var i;
     for (i = 0; i < deck.length; i += 1) {
       counts[deck[i].type] = (counts[deck[i].type] || 0) + 1;
     }
-    assertEqual(deck.length, 45, "deck size");
+    assertEqual(deck.length, 51, "deck size");
     assertEqual(counts.house, 4, "house count");
-    assertEqual(counts.straw, 10, "straw count");
-    assertEqual(counts.stick, 8, "stick count");
-    assertEqual(counts.brick, 6, "brick count");
+    assertEqual(counts.straw, 11, "straw count");
+    assertEqual(counts.stick, 9, "stick count");
+    assertEqual(counts.brick, 8, "brick count");
     assertEqual(counts.pig, 8, "pig count");
-    assertEqual(counts.wolf, 4, "wolf count");
+    assertEqual(counts.wolf, 6, "wolf count");
     assertEqual(counts.kettle, 3, "kettle count");
     assertEqual(counts.chimney, 2, "chimney count");
   });
@@ -81,7 +81,7 @@
     assertEqual(state.houses.length, 1, "starting houses");
     assertEqual(state.pigs, 1, "starting pigs");
     assertEqual(state.hand.length, 4, "starting hand");
-    assertEqual(state.deck.length, 41, "remaining deck");
+    assertEqual(state.deck.length, 47, "remaining deck");
     assertEqual(state.status, "playing", "run status");
   });
 

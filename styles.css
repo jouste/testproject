@@ -670,6 +670,14 @@ button:focus-visible {
   transform: translateY(calc(var(--fan-offset, 0px) - 10px)) rotate(var(--fan-angle, 0deg));
 }
 
+.hand-card.is-selected .card-art,
+.pig-life-card.is-selected .pig-life-art,
+.accessory-target.is-selected .accessory-art,
+.accessory-target.is-active .accessory-art,
+.house-target.is-active .house-art {
+  filter: brightness(1.2);
+}
+
 .hand-card:disabled {
   cursor: default;
 }

@@ -47,11 +47,11 @@
   function createDeck() {
     var counts = [
       ["house", 4],
-      ["straw", 10],
-      ["stick", 8],
-      ["brick", 6],
+      ["straw", 11],
+      ["stick", 9],
+      ["brick", 8],
       ["pig", 8],
-      ["wolf", 4],
+      ["wolf", 6],
       ["kettle", 3],
       ["chimney", 2]
     ];

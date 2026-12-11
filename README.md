@@ -6,6 +6,8 @@ A single-player card game built around the artwork in `cards/`. The game runs di
 
 Open `index.html` in a browser. Choose **New game** to start with one house, one pig, and four cards.
 
+New games use a 51-card deck: 4 houses, 11 straw, 9 sticks, 8 bricks, 8 pigs, 6 wolves, 3 kettles, and 2 chimneys. Saved games keep their existing decks.
+
 Your progress is saved automatically in this browser on this device after each move. Choose **Continue** on the title screen to resume, even after closing the browser. Starting a new game replaces the existing save. Clearing browser data removes it; local storage must be available.
 
 The draw pile and remaining-card count appear beside your hand. Your hand refills automatically after each play.
