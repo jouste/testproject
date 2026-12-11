@@ -373,7 +373,7 @@
       "out-of-range hitpoint should be rejected");
   });
 
-  test("scores kettle and chimney with bricks, then attaches scored cards", function () {
+  test("scores kettle with a brick and chimney with sticks", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["kettle", "chimney", "straw", "stick"])
     });
@@ -398,12 +398,21 @@
     state.hand.push(
       { id: "test-brick-1", type: "brick" },
       { id: "test-brick-2", type: "brick" },
-      { id: "test-brick-3", type: "brick" }
+      { id: "test-stick-1", type: "stick" },
+      { id: "test-stick-2", type: "stick" }
     );
+    assert(!PigsGame.playCards(state, ["test-brick-2"], chimney.id).success,
+      "bricks cannot score a chimney");
+    assert(!PigsGame.playCards(state, ["test-stick-1"], kettle.id).success,
+      "sticks cannot score a kettle");
     result = PigsGame.playCards(state, ["test-brick-1"], kettle.id);
     assert(result.success, "one brick should score a kettle");
-    result = PigsGame.playCards(state, ["test-brick-2", "test-brick-3"], chimney.id);
-    assert(result.success, "two bricks should score a chimney");
+    result = PigsGame.playCards(state, ["test-stick-1"], chimney.id);
+    assert(result.success, "first stick should be accepted");
+    assert(!state.accessories[1].scored, "one stick does not score a chimney");
+    state = PigsGame.restoreGame(state);
+    result = PigsGame.playCards(state, ["test-stick-2"], chimney.id);
+    assert(result.success, "second stick should score a chimney");
     assert(state.accessories[0].scored, "kettle should be scored");
     assert(state.accessories[1].scored, "chimney should be scored");
     assertEqual(state.score, 0, "accessories should not award points");
@@ -416,6 +425,48 @@
     assert(result.success, "scored kettle should attach to a built house");
     assertEqual(state.houses[0].accessories[0], "kettle", "attached accessory");
     assertEqual(state.accessories.length, 1, "attached kettle leaves the table");
+  });
+
+  test("saved chimneys keep brick progress and accept sticks to finish", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["stick", "straw", "brick", "pig"])
+    });
+    var stick;
+    var i;
+    state.accessories.push({ id: "old-chimney", type: "chimney", slots: ["brick"], scored: false });
+    state.accessories.push({ id: "old-scored", type: "chimney", slots: ["brick", "brick"], scored: true });
+    state = PigsGame.restoreGame(state);
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "stick") {
+        stick = state.hand[i];
+      }
+    }
+    assert(PigsGame.playCard(state, stick.id, "old-chimney").success,
+      "stick should finish the saved chimney");
+    assert(state.accessories[0].scored, "partially paid chimney scores");
+    assertEqual(state.accessories[0].slots[0], "brick", "previous brick is preserved");
+    assertEqual(state.accessories[0].slots[1], "stick", "remaining cost uses a stick");
+    assert(state.accessories[1].scored, "previously scored chimney is preserved");
+    assert(PigsGame.restoreGame(state).accessories[0].scored, "mixed-material save remains loadable");
+  });
+
+  test("two sticks can score a chimney together", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["stick", "stick", "chimney", "pig"])
+    });
+    var sticks = [];
+    var chimney;
+    var i;
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "stick") {
+        sticks.push(state.hand[i].id);
+      } else if (state.hand[i].type === "chimney") {
+        chimney = state.hand[i];
+      }
+    }
+    assert(PigsGame.playCard(state, chimney.id).success, "chimney should be placed");
+    assert(PigsGame.playCards(state, sticks, chimney.id).success, "sticks should play together");
+    assert(state.accessories[0].scored, "chimney should score");
   });
 
   test("wolves damage houses and expose protected pigs when a house is destroyed", function () {
@@ -460,7 +511,7 @@
     state.score = 4;
     state.accessories = [
       { id: "scored-kettle", type: "kettle", slots: ["brick"], scored: true },
-      { id: "scored-chimney", type: "chimney", slots: ["brick", "brick"], scored: true }
+      { id: "scored-chimney", type: "chimney", slots: ["stick", "stick"], scored: true }
     ];
     assert(PigsGame.attachAccessory(state, "scored-kettle", house.id).success,
       "scored kettle should attach");

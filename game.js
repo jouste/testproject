@@ -5,6 +5,7 @@
   var POINTS = { straw: 1, stick: 2, brick: 4 };
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var ACCESSORY_COSTS = { kettle: 1, chimney: 2 };
+  var ACCESSORY_MATERIALS = { kettle: "brick", chimney: "stick" };
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
   var CARD_NAMES = {
     house: "House",
@@ -249,7 +250,8 @@
         throw new Error("The saved game contains an invalid accessory.");
       }
       for (j = 0; j < accessory.slots.length; j += 1) {
-        if (accessory.slots[j] !== "brick") {
+        if (accessory.slots[j] !== ACCESSORY_MATERIALS[accessory.type] &&
+            !(accessory.type === "chimney" && accessory.slots[j] === "brick")) {
           throw new Error("The saved game contains an invalid accessory material.");
         }
       }
@@ -405,7 +407,7 @@
         scored: false
       });
       message = "You placed a " + CARD_NAMES[card.type].toLowerCase() +
-        ". Add " + ACCESSORY_COSTS[card.type] + " brick" +
+        ". Add " + ACCESSORY_COSTS[card.type] + " " + ACCESSORY_MATERIALS[card.type] +
         (ACCESSORY_COSTS[card.type] === 1 ? "" : "s") + " to score it.";
     } else if (card.type === "pig") {
       state.hand.splice(handIndex, 1);
@@ -523,8 +525,9 @@
           (slotsAvailable === 1 ? "" : "s") + "."
       };
     }
-    if (accessory && cardType !== "brick") {
-      return { success: false, error: "Only brick cards can score a kettle or chimney." };
+    if (accessory && cardType !== ACCESSORY_MATERIALS[accessory.type]) {
+      return { success: false, error: "Only " + ACCESSORY_MATERIALS[accessory.type] +
+        " cards can score a " + CARD_NAMES[accessory.type].toLowerCase() + "." };
     }
     if (house && house.slots.length > 0 && house.slots[0] !== cardType) {
       return {
@@ -572,7 +575,7 @@
       message = cards.length + " " + MATERIAL_NAMES[cardType] +
         " card" + (cards.length === 1 ? "" : "s") + " added to the house.";
     } else {
-      message = cards.length + " brick card" +
+      message = cards.length + " " + MATERIAL_NAMES[cardType] + " card" +
         (cards.length === 1 ? "" : "s") + " added to the " +
         CARD_NAMES[accessory.type].toLowerCase() + ".";
     }
@@ -672,6 +675,7 @@
     cardNames: CARD_NAMES,
     endImages: END_IMAGES,
     accessoryCosts: ACCESSORY_COSTS,
+    accessoryMaterials: ACCESSORY_MATERIALS,
     attachAccessory: attachAccessory,
     createDeck: createDeck,
     consumeHitpoint: consumeHitpoint,
