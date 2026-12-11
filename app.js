@@ -282,14 +282,14 @@
     return null;
   }
 
-  function countScoredFeed() {
+  function countScoredAccessories(type) {
     var count = 0;
     var i;
     if (!game) {
       return 0;
     }
     for (i = 0; i < game.accessories.length; i += 1) {
-      if (game.accessories[i].type === "feed" && game.accessories[i].scored) {
+      if ((!type || game.accessories[i].type === type) && game.accessories[i].scored) {
         count += 1;
       }
     }
@@ -990,7 +990,8 @@
     var j;
     var result;
     var builtBefore = countBuiltHouses();
-    var feedBefore = countScoredFeed();
+    var feedBefore = countScoredAccessories("feed");
+    var scoredBefore = countScoredAccessories();
     var wolfHitsHouse = false;
     var wolfTakesPig = false;
 
@@ -1026,7 +1027,7 @@
       if (countBuiltHouses() > builtBefore) {
         playSound(houseBuiltSoundPath);
       }
-      if (countScoredFeed() > feedBefore) {
+      if (countScoredAccessories("feed") > feedBefore) {
         playSound(feedScoredSoundPath);
       }
       if (game.status === "won") {
@@ -1072,9 +1073,10 @@
     }
     render();
     if (result.success && result.wolfDestroyedCard) {
-      gameScreen.classList.remove("is-wolf-impact");
-      void gameScreen.offsetWidth;
-      gameScreen.classList.add("is-wolf-impact");
+      shakeScreen("is-wolf-impact");
+    } else if (result.success && (countBuiltHouses() > builtBefore ||
+        countScoredAccessories() > scoredBefore)) {
+      shakeScreen("is-small-impact");
     }
     if (game.status === "playing") {
       document.getElementById("gameMessage").focus();
@@ -1142,12 +1144,20 @@
     return result;
   }
 
+  function shakeScreen(className) {
+    gameScreen.classList.remove("is-wolf-impact");
+    gameScreen.classList.remove("is-small-impact");
+    void gameScreen.offsetWidth;
+    gameScreen.classList.add(className);
+  }
+
   function applyPigFeeding(feedId) {
     var result = PigsGame.feedPig(game, feedId);
     if (!result.success) {
       game.lastMessage = result.error;
     } else {
       playSound(feedScoredSoundPath);
+      shakeScreen("is-small-impact");
       selectedPigIndex = null;
       selectedAccessoryId = null;
       activeAccessoryId = null;
@@ -1684,8 +1694,9 @@
   });
   gameScreen.addEventListener("animationend", function (event) {
     if (event.target.classList.contains("game-content") &&
-        event.animationName === "wolf-impact") {
+        (event.animationName === "wolf-impact" || event.animationName === "small-impact")) {
       gameScreen.classList.remove("is-wolf-impact");
+      gameScreen.classList.remove("is-small-impact");
     }
   });
   document.addEventListener("pointermove", onPointerMove, true);

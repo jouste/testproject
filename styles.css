@@ -134,6 +134,18 @@ button:focus-visible {
   animation: wolf-impact 400ms ease-out;
 }
 
+.game-screen.is-small-impact > .game-content,
+.game-screen.is-small-impact > .end-panel {
+  animation: small-impact 200ms ease-out;
+}
+
+@keyframes small-impact {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-5px, 3px); }
+  50% { transform: translate(5px, -3px); }
+  75% { transform: translate(-2px, 1px); }
+}
+
 @keyframes wolf-impact {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
   10% { transform: translate(-18px, 8px) rotate(-1.2deg); }
