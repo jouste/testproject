@@ -676,7 +676,7 @@
     document.getElementById("deckValue").textContent = String(game.deck.length);
     document.getElementById("gameMessage").textContent = game.waitingForPlayDraw ?
       game.lastMessage + " Drawing a card shortly." :
-      (game.dealing ? "Dealing cards... " + game.hand.length + " of 4." : game.lastMessage);
+      (game.dealing ? "Dealing cards... " + game.hand.length + " of " + PigsGame.handSize + "." : game.lastMessage);
     discardHandButton.disabled = game.status !== "playing" || game.dealing ||
       game.hand.length === 0 || mustPlayWolf();
     viewDeckButton.disabled = game.dealing;

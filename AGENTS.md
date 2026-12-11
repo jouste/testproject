@@ -22,7 +22,7 @@ decision changes.
 
 ## Rules and deck
 
-- A new game starts with one house, three exposed pigs, and a hand of four.
+- A new game starts with one house, three exposed pigs, and a hand of five.
   The shuffled 55-card deck contains 4 houses, 11 straw, 9 sticks, 8 bricks,
   8 pigs, 6 wolves, 3 kettles, 2 chimneys, and 4 feed.
 - A house scores using three matching materials. Straw scores 1 point and
@@ -52,7 +52,7 @@ decision changes.
   A wolf destroying a house or removing a pig shakes the screen for 500 ms;
   respect reduced-motion settings.
 - Players discard the whole hand, not individual cards. The cards are shuffled
-  back into the draw pile, then four are drawn; the same cards may reappear.
+  back into the draw pile, then five are drawn; the same cards may reappear.
   Discarding is disabled while a wolf is held.
 - The deck viewer shows every remaining draw-pile card grouped by type,
   without revealing draw order.

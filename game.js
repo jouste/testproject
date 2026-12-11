@@ -2,6 +2,7 @@
   "use strict";
 
   var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf", "kettle", "chimney", "feed"];
+  var HAND_SIZE = 5;
   var POINTS = { straw: 1, stick: 2, brick: 4 };
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var ACCESSORY_COSTS = { kettle: 1, chimney: 2, feed: 1 };
@@ -160,7 +161,7 @@
       return { success: false, error: "There are no cards waiting to be dealt." };
     }
     state.waitingForPlayDraw = false;
-    if (state.hand.length < 4 && state.deck.length > 0) {
+    if (state.hand.length < HAND_SIZE && state.deck.length > 0) {
       card = state.deck.pop();
       if (card.type === "wolf") {
         state.wolvesDrawn += 1;
@@ -168,7 +169,7 @@
       }
       state.hand.push(card);
     }
-    state.dealing = state.hand.length < 4 && state.deck.length > 0;
+    state.dealing = state.hand.length < HAND_SIZE && state.deck.length > 0;
     if (!state.dealing && state.deck.length === 0 && !hasWolfInHand(state)) {
       finish(state, "complete", "The deck is empty. Your final score is " + state.score + ".");
     }
@@ -177,7 +178,7 @@
 
   function refillHand(state, afterPlay) {
     state.dealing = true;
-    state.waitingForPlayDraw = !!afterPlay && state.hand.length < 4 && state.deck.length > 0;
+    state.waitingForPlayDraw = !!afterPlay && state.hand.length < HAND_SIZE && state.deck.length > 0;
     if (!state.waitingForPlayDraw) {
       drawNextCard(state);
     }
@@ -236,7 +237,7 @@
         typeof state.waitingForPlayDraw !== "boolean" ||
         (state.waitingForPlayDraw && !state.dealing) ||
         (state.dealing && (state.status !== "playing" ||
-          state.hand.length >= 4 || state.deck.length === 0)) ||
+          state.hand.length >= HAND_SIZE || state.deck.length === 0)) ||
         state.boars < 0 || state.boars % 1 !== 0 || typeof state.score !== "number" ||
         typeof state.discardCount !== "number" || typeof state.wolvesDrawn !== "number" ||
         typeof state.nextHouseNumber !== "number" || typeof state.lastMessage !== "string" ||
@@ -756,6 +757,7 @@
   root.PigsGame = {
     cardImages: CARD_IMAGES,
     cardNames: CARD_NAMES,
+    handSize: HAND_SIZE,
     endImages: END_IMAGES,
     accessoryCosts: ACCESSORY_COSTS,
     accessoryMaterials: ACCESSORY_MATERIALS,
