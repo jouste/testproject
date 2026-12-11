@@ -57,7 +57,8 @@ decision changes.
 - The deck viewer shows every remaining draw-pile card grouped by type,
   without revealing draw order.
 - Draw cards individually, 500 ms apart. After playing a card, wait 1.5 seconds
-  before the first replacement. Block game actions during a deal.
+  before the first replacement. Block game actions during a deal. Each drawn
+  card plays `sounds/card-draw.mp3` from `app.js`.
 - Progress is saved in browser local storage and can be continued later.
   Preserve existing saves and deck contents when rules or the deck change;
   `restoreGame` migrates older save fields. Save each deal step so an interrupted

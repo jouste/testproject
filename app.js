@@ -28,6 +28,15 @@
   var dragState = null;
   var dragGhost = null;
   var suppressClickCardId = null;
+  var cardDrawSoundPath = "sounds/card-draw.mp3";
+
+  function playCardDrawSound() {
+    var sound = new Audio(cardDrawSoundPath);
+    var playing = sound.play();
+    if (playing && typeof playing.catch === "function") {
+      playing.catch(function () {});
+    }
+  }
   var suppressClickPigIndex = null;
   var suppressClickAccessoryId = null;
   var suppressClickUntil = 0;
@@ -770,6 +779,7 @@
           document.getElementById("gameMessage").textContent = result.error;
           return;
         }
+        playCardDrawSound();
         saveGame();
         render();
         if (game.status !== "playing") {
