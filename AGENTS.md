@@ -62,14 +62,18 @@ decision changes.
   without revealing draw order.
 - Draw cards individually, 500 ms apart. After playing a card, wait 1.5 seconds
   before the first replacement. Block game actions during a deal. Each drawn
-  card plays `sounds/card-draw.mp3`, and each successfully played card or
+  card plays `sounds/card-draw.mp3` (a drawn wolf plays `sounds/wolf-appears.mp3`
+  instead), and each successfully played card or
   batch plays `sounds/card-play.mp3`, and selecting a hand card plays
   `sounds/card-select.mp3`, discarding the hand plays `sounds/discard.mp3`, and
   a house becoming built plays `sounds/house-built.mp3`, a wolf that damages a
   built house without destroying it plays `sounds/hitpoint-hit.mp3`, and a wolf
   that destroys a built house plays `sounds/house-destroyed.mp3`, and a wolf
-  that removes an unprotected pig plays `sounds/pig-removed.mp3`; all are
-  triggered from `app.js`.
+  that removes an unprotected pig plays `sounds/pig-removed.mp3`, and a pig
+  moved into a built house plays `sounds/pig-protected.mp3`, and feed being
+  scored or an exposed pig becoming a boar plays `sounds/feed-scored.mp3`; all
+  are triggered from `app.js`. Attaching a scored kettle or chimney to a built
+  house plays `sounds/accessory-attached.mp3`.
 - Progress is saved in browser local storage and can be continued later.
   Preserve existing saves and deck contents when rules or the deck change;
   `restoreGame` migrates older save fields. Save each deal step so an interrupted

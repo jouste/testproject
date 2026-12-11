@@ -36,6 +36,10 @@
   var hitpointHitSoundPath = "sounds/hitpoint-hit.mp3";
   var houseDestroyedSoundPath = "sounds/house-destroyed.mp3";
   var pigRemovedSoundPath = "sounds/pig-removed.mp3";
+  var pigProtectedSoundPath = "sounds/pig-protected.mp3";
+  var feedScoredSoundPath = "sounds/feed-scored.mp3";
+  var accessoryAttachedSoundPath = "sounds/accessory-attached.mp3";
+  var wolfAppearsSoundPath = "sounds/wolf-appears.mp3";
 
   function playSound(path) {
     var sound = new Audio(path);
@@ -273,6 +277,20 @@
       }
     }
     return null;
+  }
+
+  function countScoredFeed() {
+    var count = 0;
+    var i;
+    if (!game) {
+      return 0;
+    }
+    for (i = 0; i < game.accessories.length; i += 1) {
+      if (game.accessories[i].type === "feed" && game.accessories[i].scored) {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   function countBuiltHouses() {
@@ -813,17 +831,19 @@
       }
       dealTimer = window.setTimeout(function () {
         var result;
+        var wolvesBefore;
         dealTimer = null;
         if (game !== dealingGame || gameScreen.hidden) {
           return;
         }
+        wolvesBefore = game.wolvesDrawn;
         result = PigsGame.drawNextCard(game);
         if (!result.success) {
           console.error("Could not deal the next card:", result.error);
           document.getElementById("gameMessage").textContent = result.error;
           return;
         }
-        playSound(cardDrawSoundPath);
+        playSound(game.wolvesDrawn > wolvesBefore ? wolfAppearsSoundPath : cardDrawSoundPath);
         saveGame();
         render();
         if (game.status !== "playing") {
@@ -967,6 +987,7 @@
     var j;
     var result;
     var builtBefore = countBuiltHouses();
+    var feedBefore = countScoredFeed();
     var wolfHitsHouse = false;
     var wolfTakesPig = false;
 
@@ -1001,6 +1022,9 @@
       playSound(cardPlaySoundPath);
       if (countBuiltHouses() > builtBefore) {
         playSound(houseBuiltSoundPath);
+      }
+      if (countScoredFeed() > feedBefore) {
+        playSound(feedScoredSoundPath);
       }
       if (wolfHitsHouse && game.status === "playing" && result.wolfDestroyedCard === false) {
         playSound(hitpointHitSoundPath);
@@ -1075,10 +1099,8 @@
   }
 
   function applyPigProtection(houseId) {
-    var result = PigsGame.protectPig(game, houseId);
-    if (!result.success) {
-      game.lastMessage = result.error;
     } else {
+      playSound(pigProtectedSoundPath);
       activeHouseId = houseId;
       selectedCardIds = [];
       selectedPigIndex = null;
@@ -1097,6 +1119,7 @@
     if (!result.success) {
       game.lastMessage = result.error;
     } else {
+      playSound(accessoryAttachedSoundPath);
       activeHouseId = houseId;
       activeAccessoryId = null;
       selectedAccessoryId = null;
@@ -1114,6 +1137,7 @@
     if (!result.success) {
       game.lastMessage = result.error;
     } else {
+      playSound(feedScoredSoundPath);
       selectedPigIndex = null;
       selectedAccessoryId = null;
       activeAccessoryId = null;
