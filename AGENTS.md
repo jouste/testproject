@@ -49,7 +49,7 @@ decision changes.
 
 - Support pointer dragging and click-based alternatives on desktop and mobile.
   The hand is fanned, selected cards brighten, and dragged cards grow by 10%.
-  A wolf destroying a house or removing a pig shakes the screen for 500 ms;
+  A wolf destroying a house or removing a pig shakes the screen for 400 ms;
   respect reduced-motion settings.
 - Players discard the whole hand, not individual cards. The cards are shuffled
   back into the draw pile, then five are drawn; the same cards may reappear.
