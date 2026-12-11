@@ -473,7 +473,7 @@
       button.appendChild(element("span", "house-caption", countText));
       if (house.builtMaterial) {
         button.appendChild(element("span", "score-stamp",
-          "Score +" + PigsGame.points[house.builtMaterial]));
+          "Score +" + PigsGame.houseClearValue(house)));
       }
       button.setAttribute("draggable", "false");
       button.addEventListener("click", onHouseClick);

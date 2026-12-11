@@ -1017,13 +1017,28 @@
 
     assert(!PigsGame.clearScoredItem(state, "missing").success, "unknown items cannot be cleared");
     assert(PigsGame.clearScoredItem(state, house.id).success, "built house should clear");
-    assertEqual(state.score, 2, "stick house pays its cost");
+    assertEqual(state.score, 5, "stick house pays its cost, 2 for its pig, and 1 for its kettle");
     assertEqual(state.houses.length, 0, "cleared house leaves the table");
-    assertEqual(state.pigs, 2, "protected pig is lost rather than exposed");
+    assertEqual(state.pigs, 2, "protected pig is scored rather than exposed");
     assert(PigsGame.clearScoredItem(state, "scored-feed").success, "scored feed should clear");
-    assertEqual(state.score, 3, "feed pays one point");
+    assertEqual(state.score, 6, "feed pays one point");
     assertEqual(state.accessories.length, 0, "feed leaves the table");
     assert(!PigsGame.clearScoredItem(state, "scored-feed").success, "cleared feed cannot clear again");
+  });
+
+  test("pigs and accessories in a cleared house are worth points", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var house = state.houses[0];
+
+    house.builtMaterial = "brick";
+    house.hitPoints = [true, true, true];
+    house.protectedPigs = 3;
+    house.accessories = ["kettle", "chimney"];
+    assertEqual(PigsGame.houseClearValue(house), 3 + 3 * 2 + 2 * 1, "brick house with contents");
+    house.prepaid = true;
+    assertEqual(PigsGame.houseClearValue(house), 3 * 2 + 2 * 1, "prepaid house pays only contents");
   });
 
   test("older saves do not pay again for houses and feed they already scored", function () {

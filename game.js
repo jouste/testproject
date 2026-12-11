@@ -5,6 +5,8 @@
   var HAND_SIZE = 5;
   var HOUSE_COSTS = { straw: 1, stick: 2, brick: 3 };
   var POINTS = { straw: 1, stick: 2, brick: 3 };
+  var PIG_POINTS = 2;
+  var ACCESSORY_POINTS = 1;
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var BOAR_HITPOINTS = 2;
   var TABLE_LIMIT = 6;
@@ -794,12 +796,23 @@
     return { success: true, message: state.lastMessage };
   }
 
+  // Points a built house pays when cleared: its material, plus its contents.
+  function houseClearValue(house) {
+    var pigs = house.protectedPigs || 0;
+    var accessories = house.accessories ? house.accessories.length : 0;
+    var points = pigs * PIG_POINTS + accessories * ACCESSORY_POINTS;
+    if (!house.prepaid && house.builtMaterial) {
+      points += POINTS[house.builtMaterial];
+    }
+    return points;
+  }
+
   function clearScoredItem(state, itemId) {
     var house;
     var accessory;
     var points = 0;
-    var lostPigs = 0;
-    var lostAccessories = 0;
+    var contentPigs = 0;
+    var contentAccessories = 0;
     var i;
     var message;
 
@@ -818,26 +831,22 @@
       if (!house.builtMaterial) {
         return { success: false, error: "Only a built house can be scored and cleared." };
       }
-      if (!house.prepaid) {
-        points = POINTS[house.builtMaterial];
-      }
-      lostPigs = house.protectedPigs;
-      lostAccessories = house.accessories ? house.accessories.length : 0;
+      points = houseClearValue(house);
+      contentPigs = house.protectedPigs;
+      contentAccessories = house.accessories ? house.accessories.length : 0;
       for (i = 0; i < state.houses.length; i += 1) {
         if (state.houses[i].id === house.id) {
           state.houses.splice(i, 1);
           break;
         }
       }
-      state.discardCount += 1 + lostAccessories;
-      message = MATERIAL_NAMES[house.builtMaterial] + " house cleared" +
-        (points > 0 ? " for " + points + " point" + (points === 1 ? "" : "s") : "") + ".";
-      if (lostPigs > 0) {
-        message += " Its " + lostPigs + (lostPigs === 1 ? " pig was" : " pigs were") + " lost.";
-      }
-      if (lostAccessories > 0) {
-        message += " " + lostAccessories + (lostAccessories === 1 ? " accessory was" :
-          " accessories were") + " lost.";
+      state.discardCount += 1 + contentAccessories;
+      message = MATERIAL_NAMES[house.builtMaterial] + " house cleared for " + points +
+        " point" + (points === 1 ? "" : "s") + ".";
+      if (contentPigs > 0 || contentAccessories > 0) {
+        message += " It held " + contentPigs + (contentPigs === 1 ? " pig" : " pigs") +
+          " and " + contentAccessories + (contentAccessories === 1 ? " accessory" : " accessories") +
+          ".";
       }
     } else {
       accessory = findAccessory(state, itemId);
@@ -947,6 +956,9 @@
     playCards: playCards,
     protectPig: protectPig,
     points: POINTS,
+    pigPoints: PIG_POINTS,
+    accessoryPoints: ACCESSORY_POINTS,
+    houseClearValue: houseClearValue,
     restoreGame: restoreGame,
     startGame: startGame,
     tableCardCount: tableCardCount,

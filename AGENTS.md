@@ -31,10 +31,11 @@ decision changes.
 - Scoring happens only when a scored item is dragged onto the scoring area
   (`cards/score-area01.png`, right of the house cards); `clearScoredItem` pays
   once and removes the item. Built houses pay `POINTS` (straw 1, stick 2,
-  brick 3); scored feed pays 1; kettles and chimneys pay 0. Clearing a built
-  house also discards its protected pigs and attached accessories (lost, not
-  returned). Older saves are migrated with `prepaid` flags so already-scored
-  houses and feed do not pay again.
+  brick 3) plus `PIG_POINTS` (2) per protected pig and `ACCESSORY_POINTS` (1)
+  per attached accessory, via `houseClearValue`; the house and its contents
+  leave the table. Scored feed pays 1; unattached kettles and chimneys pay 0.
+  Older saves are migrated with `prepaid` flags so already-scored houses and
+  feed do not pay again; contents still pay for prepaid houses.
 - The table holds at most `TABLE_LIMIT` (6) cards, counted by
   `tableCardCount`: houses, unattached accessories, exposed pigs, and boars.
   Protected pigs and attached accessories are not counted. Table cards cannot
@@ -53,7 +54,8 @@ decision changes.
   untargeted wolf cannot harm protected pigs or boars. Losing the last pig and
   boar ends the run.
 - A kettle costs 1 brick and a chimney costs 2 sticks. Score each separately,
-  then attach it to a built house; they award no points and appear as small
+  then attach it to a built house; unattached, they award no points. Attached
+  ones are worth 1 point each when the house is cleared (see above) and appear as small
   cards on the house. A wolf attacking a house with both wins the game. Older
   unfinished chimneys retain credit for previously supplied bricks.
 - Feed costs 1 straw and is worth 1 point when cleared. Move an exposed pig onto scored feed
