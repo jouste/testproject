@@ -192,10 +192,31 @@
       state.hand.push(card);
     }
     state.dealing = state.hand.length < HAND_SIZE && state.deck.length > 0;
-    if (!state.dealing && state.deck.length === 0 && !hasWolfInHand(state)) {
+    finishIfDeckExhausted(state);
+    return { success: true };
+  }
+
+  function finishIfDeckExhausted(state) {
+    if (state.status === "playing" && !state.dealing && state.deck.length === 0 && !hasWolfInHand(state)) {
       finish(state, "complete", "The deck is empty. Your final score is " + state.score + ".");
     }
-    return { success: true };
+  }
+
+  // Playing a held wolf can empty the last wolf from the hand, which may end the run.
+  function playCardEndingIfExhausted(state, cardId, houseId, boarIndex) {
+    var result = playCard(state, cardId, houseId, boarIndex);
+    if (result.success) {
+      finishIfDeckExhausted(state);
+    }
+    return result;
+  }
+
+  function playCardsEndingIfExhausted(state, cardIds, targetId) {
+    var result = playCards(state, cardIds, targetId);
+    if (result.success) {
+      finishIfDeckExhausted(state);
+    }
+    return result;
   }
 
   function refillHand(state) {
@@ -978,8 +999,8 @@
     houseCosts: HOUSE_COSTS,
     houseHasRoom: houseHasRoom,
     boarHitpoints: BOAR_HITPOINTS,
-    playCard: playCard,
-    playCards: playCards,
+    playCard: playCardEndingIfExhausted,
+    playCards: playCardsEndingIfExhausted,
     protectPig: protectPig,
     points: POINTS,
     pigPoints: PIG_POINTS,

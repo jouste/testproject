@@ -169,7 +169,7 @@
     assertEqual(state.hand.length, 3, "playing does not draw a replacement");
     assert(!state.dealing, "playing does not start a deal");
     totalBefore = state.hand.length + state.deck.length;
-    assert(discardHandStep(state).success, "whole hand is discarded");
+    assert(PigsGame.discardHand(state).success, "whole hand is discarded");
     assertEqual(state.hand.length, PigsGame.handSize, "discard fills the hand");
     assertEqual(state.hand.length + state.deck.length, totalBefore + 1,
       "discarding adds one wolf to the deck");
