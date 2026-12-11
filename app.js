@@ -1017,6 +1017,7 @@
     var feedBefore = countScoredAccessories("feed");
     var scoredBefore = countScoredAccessories();
     var wolfHitsHouse = false;
+    var wolfHitsBoar = false;
     var wolfTakesPig = false;
 
     for (i = 0; i < cardIds.length; i += 1) {
@@ -1032,6 +1033,7 @@
     }
     card = cards[0];
     wolfHitsHouse = card.type === "wolf" && !!targetId && !!findHouseById(targetId);
+    wolfHitsBoar = card.type === "wolf" && boarIndex !== null && boarIndex !== undefined;
     wolfTakesPig = card.type === "wolf" && !targetId &&
       (boarIndex === null || boarIndex === undefined);
 
@@ -1058,7 +1060,8 @@
         playSound(victorySoundPath);
       } else if (game.status === "lost") {
         playSound(defeatSoundPath);
-      } else if (wolfHitsHouse && game.status === "playing" && result.wolfDestroyedCard === false) {
+      } else if ((wolfHitsHouse || wolfHitsBoar) && game.status === "playing" &&
+          result.wolfDestroyedCard === false) {
         playSound(hitpointHitSoundPath);
       } else if (wolfHitsHouse && result.wolfDestroyedCard === true) {
         playSound(houseDestroyedSoundPath);

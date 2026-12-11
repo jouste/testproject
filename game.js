@@ -7,6 +7,7 @@
   var POINTS = { straw: 1, stick: 2, brick: 3 };
   var PIG_POINTS = 2;
   var ACCESSORY_POINTS = 1;
+  var LOOSE_CHIMNEY_POINTS = 2;
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var BOAR_HITPOINTS = 2;
   var TABLE_LIMIT = 6;
@@ -862,6 +863,9 @@
       }
       if (accessory.type === "feed" && !accessory.prepaid) {
         points = 1;
+      }
+      if (accessory.type === "chimney" && !accessory.prepaid) {
+        points = LOOSE_CHIMNEY_POINTS;
       }
       for (i = 0; i < state.accessories.length; i += 1) {
         if (state.accessories[i].id === itemId) {

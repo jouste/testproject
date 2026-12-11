@@ -35,8 +35,8 @@ decision changes.
   per attached accessory, via `houseClearValue`; the house and its contents
   leave the table. A built house with no pigs or accessories cannot be cleared
   (`houseHasContents`), except a prepaid house from an older save, which may be
-  cleared for 0 points to free its slot. Scored feed pays 1; unattached kettles
-  and chimneys pay 0.
+  cleared for 0 points to free its slot. Scored feed pays 1; an unattached
+  scored chimney pays 2; unattached kettles pay 0.
   Older saves are migrated with `prepaid` flags so already-scored houses and
   feed do not pay again; contents still pay for prepaid houses.
 - The table holds at most `TABLE_LIMIT` (6) cards, counted by
@@ -57,8 +57,8 @@ decision changes.
   untargeted wolf cannot harm protected pigs or boars. Losing the last pig and
   boar ends the run.
 - A kettle costs 1 brick and a chimney costs 2 sticks. Score each separately,
-  then attach it to a built house; unattached, they award no points. Attached
-  ones are worth 1 point each when the house is cleared (see above) and appear as small
+  then attach it to a built house; unattached, a chimney is worth 2 points and a
+  kettle awards none. Attached ones are worth 1 point each when the house is cleared (see above) and appear as small
   cards on the house. A wolf attacking a house with both wins the game. Older
   unfinished chimneys retain credit for previously supplied bricks.
 - Feed costs 1 straw and is worth 1 point when cleared. Move an exposed pig onto scored feed
@@ -87,7 +87,8 @@ decision changes.
   batch plays `sounds/card-play.mp3`, and selecting a hand card plays
   `sounds/card-select.mp3`, discarding the hand plays `sounds/discard.mp3`, and
   a house becoming built plays `sounds/house-built.mp3`, a wolf that damages a
-  built house without destroying it plays `sounds/hitpoint-hit.mp3`, and a wolf
+  built house without destroying it plays `sounds/hitpoint-hit.mp3`, as does a
+  wolf that hits a boar without destroying it, and a wolf
   that destroys a built house plays `sounds/house-destroyed.mp3`, and a wolf
   that removes an unprotected pig plays `sounds/pig-removed.mp3`, and a pig
   moved into a built house plays `sounds/pig-protected.mp3`, and feed being

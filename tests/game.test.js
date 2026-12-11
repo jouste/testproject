@@ -1070,6 +1070,19 @@
     assert(PigsGame.clearScoredItem(state, house.id).success, "house with a pig should clear");
   });
 
+  test("loose scored chimneys pay 2 when cleared and loose kettles pay nothing", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+
+    state.accessories.push({ id: "scored-chimney", type: "chimney", slots: [], scored: true });
+    state.accessories.push({ id: "scored-kettle", type: "kettle", slots: [], scored: true });
+    assert(PigsGame.clearScoredItem(state, "scored-chimney").success, "scored chimney should clear");
+    assertEqual(state.score, 2, "loose chimney pays 2");
+    assert(PigsGame.clearScoredItem(state, "scored-kettle").success, "scored kettle should clear");
+    assertEqual(state.score, 2, "loose kettle pays nothing");
+  });
+
   test("older saves do not pay again for houses and feed they already scored", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
