@@ -1099,6 +1099,9 @@
   }
 
   function applyPigProtection(houseId) {
+    var result = PigsGame.protectPig(game, houseId);
+    if (!result.success) {
+      game.lastMessage = result.error;
     } else {
       playSound(pigProtectedSoundPath);
       activeHouseId = houseId;
