@@ -839,6 +839,30 @@ body.is-dragging {
   fill: currentColor;
 }
 
+.discard-hand-button {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: url("cards/discard-hand-button-up.png") center / contain no-repeat;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.discard-hand-button:hover:not(:disabled) {
+  background-image: url("cards/discard-hand-button-over.png");
+}
+
+.discard-hand-button:active:not(:disabled) {
+  background-image: url("cards/discard-hand-button-down.png");
+}
+
+.discard-hand-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .game-message {
   min-height: 1.5em;
   margin: 0;
@@ -1086,7 +1110,8 @@ button:disabled {
     width: clamp(48px, 13.5vw, 90px);
   }
 
-  .icon-button {
+  .icon-button,
+  .discard-hand-button {
     width: 48px;
     height: 48px;
   }
