@@ -471,7 +471,7 @@
       }
       countText = "House " + (i + 1) + " · " + stateText;
       button.appendChild(element("span", "house-caption", countText));
-      if (house.builtMaterial) {
+      if (house.builtMaterial && PigsGame.houseClearValue(house) > 0) {
         button.appendChild(element("span", "score-stamp",
           "Score +" + PigsGame.houseClearValue(house)));
       }

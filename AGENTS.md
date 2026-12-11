@@ -33,7 +33,10 @@ decision changes.
   once and removes the item. Built houses pay `POINTS` (straw 1, stick 2,
   brick 3) plus `PIG_POINTS` (2) per protected pig and `ACCESSORY_POINTS` (1)
   per attached accessory, via `houseClearValue`; the house and its contents
-  leave the table. Scored feed pays 1; unattached kettles and chimneys pay 0.
+  leave the table. A built house with no pigs or accessories cannot be cleared
+  (`houseHasContents`), except a prepaid house from an older save, which may be
+  cleared for 0 points to free its slot. Scored feed pays 1; unattached kettles
+  and chimneys pay 0.
   Older saves are migrated with `prepaid` flags so already-scored houses and
   feed do not pay again; contents still pay for prepaid houses.
 - The table holds at most `TABLE_LIMIT` (6) cards, counted by

@@ -1041,6 +1041,21 @@
     assertEqual(PigsGame.houseClearValue(house), 3 * 2 + 2 * 1, "prepaid house pays only contents");
   });
 
+  test("an empty built house cannot be cleared for points", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var house = state.houses[0];
+
+    house.builtMaterial = "straw";
+    house.hitPoints = [true];
+    assert(!PigsGame.clearScoredItem(state, house.id).success, "empty house should not clear");
+    assertEqual(state.score, 0, "empty house pays nothing");
+    assertEqual(state.houses.length, 1, "empty house stays on the table");
+    house.protectedPigs = 1;
+    assert(PigsGame.clearScoredItem(state, house.id).success, "house with a pig should clear");
+  });
+
   test("older saves do not pay again for houses and feed they already scored", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
@@ -1076,6 +1091,7 @@
     assert(PigsGame.playCard(state, "table-straw", house.id).success,
       "materials still go onto an existing house");
     assertEqual(house.builtMaterial, "straw", "straw house built");
+    house.protectedPigs = 1;
     assert(PigsGame.clearScoredItem(state, house.id).success, "built house should clear");
     assert(PigsGame.playCard(state, "table-house").success, "clearing frees room for a house");
   });

@@ -796,6 +796,10 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function houseHasContents(house) {
+    return (house.protectedPigs || 0) > 0 || (house.accessories ? house.accessories.length : 0) > 0;
+  }
+
   // Points a built house pays when cleared: its material, plus its contents.
   function houseClearValue(house) {
     var pigs = house.protectedPigs || 0;
@@ -830,6 +834,9 @@
     if (house) {
       if (!house.builtMaterial) {
         return { success: false, error: "Only a built house can be scored and cleared." };
+      }
+      if (!houseHasContents(house) && !house.prepaid) {
+        return { success: false, error: "Only a built house holding a pig or accessory can be scored." };
       }
       points = houseClearValue(house);
       contentPigs = house.protectedPigs;
