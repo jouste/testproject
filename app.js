@@ -517,7 +517,8 @@
       button.appendChild(image);
 
       if (!accessory.scored) {
-        slots = element("span", "accessory-slots");
+        slots = element("span", "accessory-slots" +
+          (accessory.type === "chimney" ? " is-chimney" : ""));
         for (j = 0; j < cost; j += 1) {
           slot = element("span", "accessory-slot");
           if (j < accessory.slots.length) {
