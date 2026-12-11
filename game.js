@@ -183,7 +183,6 @@
     if (!state.dealing || state.status !== "playing") {
       return { success: false, error: "There are no cards waiting to be dealt." };
     }
-    state.waitingForPlayDraw = false;
     if (state.hand.length < HAND_SIZE && state.deck.length > 0) {
       card = state.deck.pop();
       if (card.type === "wolf") {
@@ -199,12 +198,9 @@
     return { success: true };
   }
 
-  function refillHand(state, afterPlay) {
+  function refillHand(state) {
     state.dealing = true;
-    state.waitingForPlayDraw = !!afterPlay && state.hand.length < HAND_SIZE && state.deck.length > 0;
-    if (!state.waitingForPlayDraw) {
-      drawNextCard(state);
-    }
+    drawNextCard(state);
   }
 
   function startGame(options) {
@@ -219,7 +215,6 @@
       pigs: 3,
       boarHitPoints: [],
       dealing: false,
-      waitingForPlayDraw: false,
       score: 0,
       playPoints: 0,
       cardsSinceDiscard: 0,
@@ -227,6 +222,7 @@
       status: "playing",
       discardCount: 0,
       wolvesDrawn: 0,
+      wolvesAdded: 0,
       nextHouseNumber: 1,
       lastMessage: "Choose a card from your hand."
     };
@@ -252,12 +248,12 @@
     if (state && state.dealing === undefined) {
       state.dealing = false;
     }
-    if (state && state.waitingForPlayDraw === undefined) {
-      state.waitingForPlayDraw = false;
-    }
     if (state && state.playPoints === undefined) {
       state.playPoints = 0;
       state.cardsSinceDiscard = 0;
+    }
+    if (state && state.wolvesAdded === undefined) {
+      state.wolvesAdded = 0;
     }
     if (!state || state.status !== "playing" && state.status !== "won" &&
         state.status !== "lost" && state.status !== "complete" ||
@@ -268,13 +264,12 @@
         typeof state.pigs !== "number" ||
         Object.prototype.toString.call(state.boarHitPoints) !== "[object Array]" ||
         typeof state.dealing !== "boolean" ||
-        typeof state.waitingForPlayDraw !== "boolean" ||
-        (state.waitingForPlayDraw && !state.dealing) ||
         (state.dealing && (state.status !== "playing" ||
           state.hand.length >= HAND_SIZE || state.deck.length === 0)) ||
         typeof state.score !== "number" ||
         typeof state.playPoints !== "number" || typeof state.cardsSinceDiscard !== "number" ||
         typeof state.discardCount !== "number" || typeof state.wolvesDrawn !== "number" ||
+        typeof state.wolvesAdded !== "number" ||
         typeof state.nextHouseNumber !== "number" || typeof state.lastMessage !== "string" ||
         (state.status !== "playing" && typeof state.finalScore !== "number")) {
       throw new Error("The saved game has an invalid format.");
@@ -446,7 +441,6 @@
             " hitpoint" + (state.boarHitPoints[boarIndex] === 1 ? "" : "s") + " remain.";
         }
         state.lastMessage = message;
-        refillHand(state, true);
         return { success: true, message: state.lastMessage, wolfDestroyedCard: boarDestroyed };
       }
 
@@ -510,7 +504,6 @@
             " hitpoint" + (hitpointsLeft === 1 ? "" : "s") + " remain.";
         }
         state.lastMessage = message;
-        refillHand(state, true);
         return { success: true, message: state.lastMessage, wolfDestroyedCard: hitpointsLeft === 0 };
       }
 
@@ -528,7 +521,6 @@
       state.lastMessage = pigTaken ?
         "You played the wolf. It took one unprotected pig." :
         "You played the wolf. Your protected pigs and boars are safe.";
-      refillHand(state, true);
       return { success: true, message: state.lastMessage, wolfDestroyedCard: pigTaken };
     }
 
@@ -575,7 +567,6 @@
     }
 
     state.lastMessage = message;
-    refillHand(state, true);
     return { success: true, message: state.lastMessage };
   }
 
@@ -591,9 +582,6 @@
     if (hasWolfInHand(state)) {
       return { success: false, error: "Play the wolf before discarding your hand." };
     }
-    if (state.hand.length === 0) {
-      return { success: false, error: "There are no cards in your hand to discard." };
-    }
     for (i = 0; i < state.hand.length; i += 1) {
       state.deck.push(state.hand[i]);
     }
@@ -601,7 +589,10 @@
     state.cardsSinceDiscard = 0;
     state.playPoints = 0;
     shuffle(state.deck, state.random);
-    state.lastMessage = "You shuffled your hand into the draw pile and drew a new hand.";
+    state.wolvesAdded += 1;
+    state.deck.splice(Math.floor(state.random() * (state.deck.length + 1)), 0,
+      makeCard("wolf", "wolf-added-" + state.wolvesAdded));
+    state.lastMessage = "You shuffled your hand into the draw pile, added a wolf to the deck, and drew a new hand.";
     refillHand(state);
     return { success: true, message: state.lastMessage };
   }
@@ -741,7 +732,6 @@
     }
 
     state.lastMessage = message;
-    refillHand(state, true);
     return { success: true, message: state.lastMessage };
   }
 

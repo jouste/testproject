@@ -137,10 +137,8 @@
     assertEqual(state.deck.length, deckSize - 1, "one card leaves the deck");
     assertEqual(state.hand[1].type, "wolf", "wolf is dealt in deck order");
     assertEqual(state.wolvesDrawn, 1, "wolf is counted when drawn");
-    delete state.waitingForPlayDraw;
     state = PigsGame.restoreGame(state);
     assert(state.dealing, "an interrupted deal survives restore");
-    assert(!state.waitingForPlayDraw, "older interrupted deals use the normal draw interval");
     assert(PigsGame.drawNextCard(state).success, "third card is dealt after restore");
     assertEqual(state.hand.length, 3, "third card added");
     assert(PigsGame.drawNextCard(state).success, "fourth card is dealt");
@@ -153,11 +151,12 @@
     assert(!PigsGame.drawNextCard(state).success, "cannot draw an extra card");
   });
 
-  test("batch plays wait for the first draw while discarded hands deal immediately", function () {
+  test("playing cards does not draw replacements; discarding fills the hand and adds a wolf", function () {
     var state = addTestHouse(startGameStep({
       deck: createDeckWithTopCards(["stick", "stick", "straw", "straw", "stick"])
     }));
     var stickIds = [];
+    var totalBefore;
     var i;
     finishDealing(state);
     for (i = 0; i < state.hand.length; i += 1) {
@@ -167,23 +166,17 @@
     }
     stickIds = stickIds.slice(0, 2);
     assert(playCardsStep(state, stickIds, state.houses[0].id).success, "batch plays");
-    assertEqual(state.hand.length, 3, "no replacement is drawn immediately");
-    assert(state.dealing && state.waitingForPlayDraw, "first replacement is pending");
-    state = PigsGame.restoreGame(state);
-    assert(state.waitingForPlayDraw, "the initial delay survives restore");
-    assert(PigsGame.drawNextCard(state).success, "first replacement is dealt");
-    assertEqual(state.hand.length, 4, "one replacement is drawn");
-    assert(!state.waitingForPlayDraw && state.dealing, "later replacements use the normal deal");
-    finishDealing(state);
+    assertEqual(state.hand.length, 3, "playing does not draw a replacement");
+    assert(!state.dealing, "playing does not start a deal");
+    totalBefore = state.hand.length + state.deck.length;
     assert(discardHandStep(state).success, "whole hand is discarded");
-    assertEqual(state.hand.length, 1, "only the first new card is drawn");
-    assert(state.dealing, "rest of the hand is pending");
-    assert(!state.waitingForPlayDraw, "discard does not use the post-play delay");
-    finishDealing(state);
-    assertEqual(state.hand.length, PigsGame.handSize, "new hand is complete");
+    assertEqual(state.hand.length, PigsGame.handSize, "discard fills the hand");
+    assertEqual(state.hand.length + state.deck.length, totalBefore + 1,
+      "discarding adds one wolf to the deck");
+    assert(!state.dealing, "deal is complete");
   });
 
-  test("each played card waits for its replacement without changing the deck early", function () {
+  test("playing a card leaves the deck unchanged and the hand short until discard", function () {
     var types = ["house", "pig", "straw", "wolf"];
     var state;
     var deckSize;
@@ -199,11 +192,8 @@
       assert(playCardStep(state, card.id, types[i] === "straw" ? state.houses[0].id : null).success,
         types[i] + " should play");
       assertEqual(state.hand.length, 4, "no immediate replacement for " + types[i]);
-      assertEqual(state.deck.length, deckSize, "deck unchanged until draw for " + types[i]);
-      assert(state.dealing && state.waitingForPlayDraw, "replacement is waiting after " + types[i]);
-      assert(PigsGame.drawNextCard(state).success, "replacement is drawn");
-      assertEqual(state.hand.length, 5, "hand refills after " + types[i]);
-      assert(!state.waitingForPlayDraw && !state.dealing, "deal is complete");
+      assertEqual(state.deck.length, deckSize, "deck unchanged after " + types[i]);
+      assert(!state.dealing, "no deal starts after " + types[i]);
     }
   });
 
@@ -218,7 +208,6 @@
     assert(!state.dealing, "no additional cards remain");
     assert(playCardStep(state, state.hand[1].id).success, "last wolf can be played");
     assertEqual(state.status, "complete", "empty deck ends without waiting for a nonexistent card");
-    assert(!state.waitingForPlayDraw, "no draw is pending when the deck is empty");
   });
 
   test("starts with no house, three pigs, and a five-card hand", function () {
@@ -243,12 +232,10 @@
     state.accessories.push({ id: "saved-kettle", type: "kettle", slots: ["brick"], scored: true });
     state.random = null;
     delete state.dealing;
-    delete state.waitingForPlayDraw;
     state = PigsGame.restoreGame(state);
     assertEqual(state.houses[0].slots[0], "stick", "house progress is preserved");
     assertEqual(state.pigs, 1, "saved pigs are not reset to the new starting count");
     assert(!state.dealing, "old saves do not start a new deal");
-    assert(!state.waitingForPlayDraw, "old saves do not start a post-play delay");
     assert(state.accessories[0].scored, "scored accessory is preserved");
     assertEqual(state.deck.length, deckSize, "deck is preserved");
     assert(PigsGame.discardHand(state).success, "restored game can shuffle its hand");
@@ -268,7 +255,7 @@
     assert(rejected, "invalid saved house should be rejected");
   });
 
-  test("shuffles the entire hand into the deck and draws four cards", function () {
+  test("shuffles the entire hand and an added wolf into the deck, then draws a full hand", function () {
     var randomCalls = 0;
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "house"]),
@@ -290,8 +277,8 @@
     result = PigsGame.discardHand(state);
     assert(result.success, "hand should be discarded");
     assertEqual(state.hand.length, 5, "refilled hand");
-    assertEqual(state.deck.length, deckBefore, "deck after discard and refill");
-    assertEqual(state.hand.length + state.deck.length, totalBefore, "total cards");
+    assertEqual(state.deck.length, deckBefore + 1, "deck gains the added wolf after discard and refill");
+    assertEqual(state.hand.length + state.deck.length, totalBefore + 1, "total cards plus the wolf");
     assert(randomCalls > 0, "discarded hand should be shuffled into the deck");
     for (i = 0; i < originalHand.length; i += 1) {
       occurrences = 0;
@@ -339,26 +326,26 @@
 
   test("a wolf drawn after discarding must be played before discarding again", function () {
     var state = PigsGame.startGame({
-      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"]),
-      random: function () { return 0; }
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
     });
+    state.hand = [];
     state.deck = [{ id: "new-wolf", type: "wolf" }];
-    assert(PigsGame.discardHand(state).success, "hand should be discarded");
-    assertEqual(state.hand.length, 5, "five cards drawn");
-    assertEqual(state.hand[0].type, "wolf", "wolf was drawn");
-    assertEqual(state.wolvesDrawn, 1, "drawn wolf is counted");
-    assert(!PigsGame.discardHand(state).success, "new wolf blocks another discard");
+    assert(PigsGame.discardHand(state).success, "an empty hand can be discarded to draw a new one");
+    assertEqual(state.hand.length, 2, "the deck wolf and the added wolf are drawn");
+    assert(state.hand[0].type === "wolf" && state.hand[1].type === "wolf", "both drawn cards are wolves");
+    assert(!PigsGame.discardHand(state).success, "held wolves block another discard");
   });
 
-  test("hand discard rejects ended games and handles fewer than four available cards", function () {
+  test("hand discard draws every available card and rejects ended games", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
     });
     state.deck = [state.deck[0]];
     state.hand = state.hand.slice(0, 2);
     assert(PigsGame.discardHand(state).success, "remaining cards can be shuffled and drawn");
-    assertEqual(state.hand.length, 3, "draw only the available cards");
-    assertEqual(state.status, "complete", "empty deck ends the run");
+    assertEqual(state.hand.length, 4, "draw every card that is available");
+    assertEqual(state.deck.length, 0, "deck is empty after the draw");
+    state.status = "lost";
     assert(!PigsGame.discardHand(state).success, "cannot discard after the run ends");
   });
 

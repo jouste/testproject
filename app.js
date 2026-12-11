@@ -760,9 +760,8 @@
     document.getElementById("scoreValue").textContent = String(game.score);
     document.getElementById("playPoints").textContent = "Plays: " + game.playPoints;
     document.getElementById("deckValue").textContent = String(game.deck.length);
-    document.getElementById("gameMessage").textContent = game.waitingForPlayDraw ?
-      game.lastMessage + " Drawing a card shortly." :
-      (game.dealing ? "Dealing cards... " + game.hand.length + " of " + PigsGame.handSize + "." : game.lastMessage);
+    document.getElementById("gameMessage").textContent = game.dealing ?
+      "Dealing cards... " + game.hand.length + " of " + PigsGame.handSize + "." : game.lastMessage;
     var tableCount = PigsGame.tableCardCount(game);
     var tableCountText = document.getElementById("tableCount");
     tableCountText.textContent = "Table " + tableCount + " of " + PigsGame.tableLimit;
@@ -771,8 +770,7 @@
     } else {
       tableCountText.classList.remove("is-full");
     }
-    discardHandButton.disabled = game.status !== "playing" || game.dealing ||
-      game.hand.length === 0 || mustPlayWolf();
+    discardHandButton.disabled = game.status !== "playing" || game.dealing || mustPlayWolf();
     viewDeckButton.disabled = game.dealing;
     discardHandButton.title = mustPlayWolf() ? "Play the wolf before discarding your hand." : "";
     document.getElementById("drawPile").setAttribute(
@@ -872,7 +870,7 @@
         if (game.status !== "playing") {
           document.getElementById("endRestartButton").focus();
         }
-      }, game.waitingForPlayDraw ? 1500 : 500);
+      }, 500);
     });
   }
 
