@@ -80,12 +80,13 @@ decision changes.
   A wolf destroying a house or removing a pig shakes the screen for 400 ms;
   respect reduced-motion settings.
 - Players discard the whole hand, not individual cards. The cards are shuffled
-  back into the draw pile, then five are drawn; the same cards may reappear.
-  Discarding is disabled while a wolf is held.
+  back into the draw pile, a wolf is inserted at a random position, then five
+  are drawn; the same cards may reappear. Plays never draw replacements, so the
+  hand stays short until discard. Discarding is disabled while a wolf is held.
 - The deck viewer shows every remaining draw-pile card grouped by type,
   without revealing draw order.
-- Draw cards individually, 500 ms apart. After playing a card, wait 1.5 seconds
-  before the first replacement. Block game actions during a deal. Each drawn
+- Draw cards individually, 500 ms apart, only as part of a discard. Block game
+  actions during a deal. Each drawn
   card plays `sounds/card-draw.mp3` (a drawn wolf plays `sounds/wolf-appears.mp3`
   instead), and each successfully played card or
   batch plays `sounds/card-play.mp3`, and selecting a hand card plays

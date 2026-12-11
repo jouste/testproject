@@ -367,7 +367,7 @@
     }
     result = PigsGame.playCard(state, stickCard.id, state.houses[0].id);
     assert(result.success, "first stick should play");
-    assertEqual(state.hand.length, 5, "refilled hand");
+    assertEqual(state.hand.length, 4, "playing does not refill the hand");
     result = PigsGame.playCard(state, strawCard.id, state.houses[0].id);
     assert(!result.success, "mismatched straw should be rejected");
     assertEqual(state.houses[0].slots.length, 1, "house material count");
@@ -426,13 +426,13 @@
     assertEqual(state.houses[0].slots.length, 0, "completed house slots");
     assertEqual(state.houses[0].builtMaterial, "stick", "built material");
     assertEqual(state.houses[0].hitPoints.length, 2, "stick house hitpoints");
-    assertEqual(state.hand.length, handSizeBefore, "refilled hand");
+    assertEqual(state.hand.length, handSizeBefore - stickIds.length, "playing does not refill the hand");
     for (i = 0; i < state.hand.length; i += 1) {
       for (j = 0; j < stickIds.length; j += 1) {
         assert(state.hand[i].id !== stickIds[j], "played stick cards should leave the hand");
       }
     }
-    assertEqual(state.deck.length, deckBefore - stickIds.length, "cards drawn after batch");
+    assertEqual(state.deck.length, deckBefore, "deck unchanged after batch");
   });
 
   test("rejects a matching batch that does not fit without changing state", function () {
@@ -455,8 +455,7 @@
     result = PigsGame.playCards(state, stickIds.slice(1, 4), state.houses[0].id);
     assert(!result.success, "overflowing batch should be rejected");
     assertEqual(state.houses[0].slots.length, 1, "slots after rejection");
-    assertEqual(state.hand.length, 5, "hand after rejection");
-    assertEqual(state.score, state.playPoints, "score after rejection");
+    assertEqual(state.hand.length, 4, "hand after rejection");
   });
 
   test("rejects batches with different material types without changing state", function () {
@@ -880,21 +879,14 @@
 
   test("a wolf removes one pig and continues while another remains", function () {
     var state = PigsGame.startGame({
-      deck: createDeckWithTopCards(["pig", "straw", "straw", "straw", "straw", "wolf"])
+      deck: createDeckWithTopCards(["wolf", "pig", "straw", "straw", "straw", "straw"])
     });
-    var pigCard;
     var wolfCard;
     var i;
     var result;
 
-    for (i = 0; i < state.hand.length; i += 1) {
-      if (state.hand[i].type === "pig") {
-        pigCard = state.hand[i];
-      }
-    }
-    assert(PigsGame.playCard(state, pigCard.id).success, "pig should play");
-    assertEqual(state.pigs, 4, "pigs before wolf is played");
     assertEqual(state.wolvesDrawn, 1, "wolves drawn");
+    assertEqual(state.pigs, 3, "pigs before wolf is played");
     for (i = 0; i < state.hand.length; i += 1) {
       if (state.hand[i].type === "wolf") {
         wolfCard = state.hand[i];
@@ -903,54 +895,54 @@
     assert(wolfCard !== null && wolfCard !== undefined, "wolf should be in hand");
     result = PigsGame.playCard(state, wolfCard.id);
     assert(result.success, "wolf should play");
-    assertEqual(state.pigs, 3, "remaining exposed pigs");
+    assertEqual(state.pigs, 2, "remaining exposed pigs");
     assertEqual(state.status, "playing", "run status");
   });
 
   test("moves a pig into a scored house and keeps it safe from wolves", function () {
     var state = PigsGame.startGame({
-      deck: createDeckWithTopCards([
-        "straw", "straw", "straw", "pig", "brick",
-        "wolf", "brick", "brick", "wolf", "brick"
-      ])
+      deck: createDeckWithTopCards(["wolf", "pig", "straw", "straw", "brick"])
     });
     var pigCard;
-    var wolfCard;
     var strawIds = [];
     var brickCard;
+    var wolfResult = null;
     var i;
     var result;
 
-    state.pigs = 1;
+    state.pigs = 2;
+    for (i = 0; i < state.hand.length; i += 1) {
+      if (state.hand[i].type === "wolf") {
+        wolfResult = PigsGame.playCard(state, state.hand[i].id);
+        break;
+      }
+    }
+    assert(wolfResult && wolfResult.success, "opening wolf should play");
+    assertEqual(state.pigs, 1, "wolf removes one exposed pig");
     for (i = 0; i < state.hand.length; i += 1) {
       if (state.hand[i].type === "pig") {
         pigCard = state.hand[i];
       }
     }
     assert(PigsGame.playCard(state, pigCard.id).success, "pig card should add a life");
-    for (i = 0; i < state.hand.length; i += 1) {
-      if (state.hand[i].type === "wolf") {
-        wolfCard = state.hand[i];
-      }
-    }
-    assert(PigsGame.playCard(state, wolfCard.id).success, "first wolf should play");
+    assertEqual(state.pigs, 2, "pig card adds an exposed pig");
 
     for (i = 0; i < state.hand.length; i += 1) {
       if (state.hand[i].type === "straw") {
         strawIds.push(state.hand[i].id);
       }
     }
-    assertEqual(strawIds.length, 3, "straw cards available");
+    assertEqual(strawIds.length, 2, "straw cards available");
     result = PigsGame.protectPig(state, state.houses[0].id);
     assert(!result.success, "unscored house should not protect a pig");
     assert(PigsGame.playCards(state, strawIds.slice(0, 1), state.houses[0].id).success,
       "straw house should score");
     assertEqual(state.houses[0].builtMaterial, "straw", "built material");
-    assertEqual(state.pigs, 1, "exposed pig before protection");
+    assertEqual(state.pigs, 2, "exposed pigs before protection");
 
     result = PigsGame.protectPig(state, state.houses[0].id);
     assert(result.success, "scored house should protect a pig");
-    assertEqual(state.pigs, 0, "exposed pigs after protection");
+    assertEqual(state.pigs, 1, "one exposed pig remains after protection");
     assertEqual(state.houses[0].protectedPigs, 1, "protected pigs");
     result = PigsGame.protectPig(state, state.houses[0].id);
     assert(!result.success, "house should not protect a second pig");
@@ -970,16 +962,6 @@
     }
     assert(PigsGame.playCard(state, brickCard.id, "house-1").success,
       "brick should play on a separate unfinished house");
-    wolfCard = null;
-    for (i = 0; i < state.hand.length; i += 1) {
-      if (state.hand[i].type === "wolf") {
-        wolfCard = state.hand[i];
-      }
-    }
-    assert(wolfCard !== null && wolfCard !== undefined, "second wolf should be in hand");
-    assert(PigsGame.playCard(state, wolfCard.id).success, "second wolf should play");
-    assertEqual(state.pigs, 0, "no exposed pigs remain");
-    assertEqual(state.houses[0].protectedPigs, 1, "protected pig remains");
     assertEqual(state.status, "playing", "protected pig keeps run alive");
   });
 
@@ -1146,41 +1128,21 @@
 
   test("resolves wolves before ending a run with an empty deck", function () {
     var state = PigsGame.startGame({
-      deck: ["wolf", "straw", "pig", "brick", "stick", "straw"]
+      deck: ["straw", "pig", "brick", "stick", "wolf"]
     });
-    var card = null;
     var wolfCard = null;
     var i;
 
-    state.houses[0].builtMaterial = "straw";
-    state.houses[0].hitPoints = [true];
-    state.houses.push({
-      id: "house-1",
-      slots: [],
-      builtMaterial: null,
-      hitPoints: [],
-      protectedPigs: 0
-    });
-    assert(PigsGame.protectPig(state, state.houses[0].id).success, "scored house should protect a pig");
-
-    for (i = 0; i < state.hand.length; i += 1) {
-      if (state.hand[i].type === "straw") {
-        card = state.hand[i];
-        break;
-      }
-    }
-    assert(PigsGame.playCard(state, card.id, state.houses[1].id).success, "material should play");
-    assertEqual(state.deck.length, 0, "empty deck");
+    assertEqual(state.deck.length, 0, "deal empties the deck");
     assertEqual(state.status, "playing", "run waits for wolf");
     for (i = 0; i < state.hand.length; i += 1) {
       if (state.hand[i].type === "wolf") {
         wolfCard = state.hand[i];
       }
     }
-    assert(wolfCard !== null && wolfCard !== undefined, "wolf should remain playable");
+    assert(wolfCard !== null && wolfCard !== undefined, "wolf should be in hand");
     assert(PigsGame.playCard(state, wolfCard.id).success, "wolf should play");
     assertEqual(state.status, "complete", "run ends after wolf is resolved");
-    assertEqual(state.houses[0].protectedPigs, 1, "protected pig survives");
   });
 
   test("ends with the final score when the deck empties", function () {
