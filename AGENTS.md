@@ -73,7 +73,12 @@ decision changes.
   moved into a built house plays `sounds/pig-protected.mp3`, and feed being
   scored or an exposed pig becoming a boar plays `sounds/feed-scored.mp3`; all
   are triggered from `app.js`. Attaching a scored kettle or chimney to a built
-  house plays `sounds/accessory-attached.mp3`.
+  house plays `sounds/accessory-attached.mp3`. A wolf attack that wins the game
+  plays `sounds/victory.mp3` instead of the house-destroyed sound, and a wolf
+  that ends the run by taking the last pig or boar plays `sounds/defeat.mp3`
+  instead of the wolf hit sound. Menu, rules, new game, continue, restart,
+  and deck-viewer buttons play `sounds/button-click.mp3`; the play and discard
+  buttons do not, since their card sounds already play.
 - Progress is saved in browser local storage and can be continued later.
   Preserve existing saves and deck contents when rules or the deck change;
   `restoreGame` migrates older save fields. Save each deal step so an interrupted

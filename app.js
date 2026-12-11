@@ -40,6 +40,9 @@
   var feedScoredSoundPath = "sounds/feed-scored.mp3";
   var accessoryAttachedSoundPath = "sounds/accessory-attached.mp3";
   var wolfAppearsSoundPath = "sounds/wolf-appears.mp3";
+  var victorySoundPath = "sounds/victory.mp3";
+  var defeatSoundPath = "sounds/defeat.mp3";
+  var buttonClickSoundPath = "sounds/button-click.mp3";
 
   function playSound(path) {
     var sound = new Audio(path);
@@ -1026,7 +1029,11 @@
       if (countScoredFeed() > feedBefore) {
         playSound(feedScoredSoundPath);
       }
-      if (wolfHitsHouse && game.status === "playing" && result.wolfDestroyedCard === false) {
+      if (game.status === "won") {
+        playSound(victorySoundPath);
+      } else if (game.status === "lost") {
+        playSound(defeatSoundPath);
+      } else if (wolfHitsHouse && game.status === "playing" && result.wolfDestroyedCard === false) {
         playSound(hitpointHitSoundPath);
       } else if (wolfHitsHouse && result.wolfDestroyedCard === true) {
         playSound(houseDestroyedSoundPath);
@@ -1668,6 +1675,13 @@
   discardHandButton.addEventListener("click", discardHand);
   viewDeckButton.addEventListener("click", showDeck);
   closeDeckButton.addEventListener("click", closeDeck);
+  [newGameButton, continueButton, rulesStartButton, rulesButton, closeRulesButton,
+    menuButton, endMenuButton, restartButton, endRestartButton, viewDeckButton,
+    closeDeckButton].forEach(function (button) {
+    button.addEventListener("click", function () {
+      playSound(buttonClickSoundPath);
+    });
+  });
   gameScreen.addEventListener("animationend", function (event) {
     if (event.target.classList.contains("game-content") &&
         event.animationName === "wolf-impact") {
