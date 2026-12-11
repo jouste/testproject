@@ -258,6 +258,46 @@ button:focus-visible {
   gap: 20px;
 }
 
+.scoring-area {
+  display: flex;
+  flex: 0 0 clamp(120px, 15vw, 170px);
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 9px;
+  transition: outline-color 120ms ease;
+}
+
+.scoring-area.is-drop-ready {
+  outline: 4px dashed var(--paper-light);
+  outline-offset: 2px;
+}
+
+.scoring-area.is-drop-invalid {
+  outline: 3px dashed var(--ink-dark);
+  outline-offset: 2px;
+}
+
+.scoring-area-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 4px 9px rgba(77, 32, 19, 0.2);
+}
+
+.table-count {
+  margin: 0;
+  color: var(--ink-dark);
+  font-weight: 700;
+  text-align: center;
+}
+
+.table-count.is-full {
+  color: #7a1f14;
+}
+
 .pig-life-card {
   display: block;
   width: clamp(126px, 16vw, 168px);
@@ -1090,6 +1130,15 @@ button:disabled {
 
   .house-cards {
     gap: 12px;
+  }
+
+  .scoring-area {
+    flex-basis: 96px;
+    padding: 4px;
+  }
+
+  .table-count {
+    font-size: 0.85rem;
   }
 
   .hand-section {

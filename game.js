@@ -7,6 +7,8 @@
   var POINTS = { straw: 1, stick: 2, brick: 3 };
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var BOAR_HITPOINTS = 2;
+  var TABLE_LIMIT = 6;
+  var TABLE_FULL_MESSAGE = "The table is full. Clear a scored item to make room.";
   var ACCESSORY_COSTS = { kettle: 1, chimney: 2, feed: 1 };
   var ACCESSORY_MATERIALS = { kettle: "brick", chimney: "stick", feed: "straw" };
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
@@ -158,6 +160,12 @@
     return count;
   }
 
+  // Houses, loose accessories, exposed pigs, and boars share the table limit.
+  function tableCardCount(state) {
+    return state.houses.length + state.accessories.length + state.pigs +
+      state.boarHitPoints.length;
+  }
+
   function drawNextCard(state) {
     var card;
     if (!state.dealing || state.status !== "playing") {
@@ -201,6 +209,7 @@
       dealing: false,
       waitingForPlayDraw: false,
       score: 0,
+      pointsOnClear: true,
       finalScore: null,
       status: "playing",
       discardCount: 0,
@@ -318,6 +327,21 @@
           throw new Error("The saved game contains an invalid accessory material.");
         }
       }
+    }
+    if (state.pointsOnClear === undefined) {
+      // Older saves paid points when a house or feed was scored. Keep that score
+      // and flag those items so clearing them does not pay again.
+      for (i = 0; i < state.houses.length; i += 1) {
+        if (state.houses[i].builtMaterial) {
+          state.houses[i].prepaid = true;
+        }
+      }
+      for (i = 0; i < state.accessories.length; i += 1) {
+        if (state.accessories[i].scored && state.accessories[i].type === "feed") {
+          state.accessories[i].prepaid = true;
+        }
+      }
+      state.pointsOnClear = true;
     }
     state.random = Math.random;
     return state;
@@ -491,12 +515,18 @@
     }
 
     if (card.type === "house") {
+      if (tableCardCount(state) >= TABLE_LIMIT) {
+        return { success: false, error: TABLE_FULL_MESSAGE };
+      }
       state.hand.splice(handIndex, 1);
       house = createHouse("house-" + state.nextHouseNumber);
       state.nextHouseNumber += 1;
       state.houses.push(house);
       message = "You added a new house to the table.";
     } else if (ACCESSORY_COSTS[card.type] !== undefined) {
+      if (tableCardCount(state) >= TABLE_LIMIT) {
+        return { success: false, error: TABLE_FULL_MESSAGE };
+      }
       state.hand.splice(handIndex, 1);
       state.accessories.push({
         id: card.id,
@@ -508,6 +538,9 @@
         ". Add " + ACCESSORY_COSTS[card.type] + " " + ACCESSORY_MATERIALS[card.type] +
         (ACCESSORY_COSTS[card.type] === 1 ? "" : "s") + " to score it.";
     } else if (card.type === "pig") {
+      if (tableCardCount(state) >= TABLE_LIMIT) {
+        return { success: false, error: TABLE_FULL_MESSAGE };
+      }
       state.hand.splice(handIndex, 1);
       state.pigs += 1;
       state.discardCount += 1;
@@ -651,7 +684,6 @@
     completed = house ? house.slots.length === requiredSlots :
       accessory.slots.length === requiredSlots;
     if (completed && house) {
-      state.score += POINTS[cardType];
       state.discardCount += requiredSlots;
       house.slots = [];
       house.builtMaterial = cardType;
@@ -659,15 +691,14 @@
       for (i = 0; i < HITPOINTS[cardType]; i += 1) {
         house.hitPoints.push(true);
       }
-      message = MATERIAL_NAMES[cardType] + " house scored +" +
-        POINTS[cardType] + " point" +
-        (POINTS[cardType] === 1 ? "" : "s") + " and was built.";
+      message = MATERIAL_NAMES[cardType] + " house built. Drag it onto the scoring area to score " +
+        POINTS[cardType] + " point" + (POINTS[cardType] === 1 ? "" : "s") + ".";
     } else if (completed) {
       state.discardCount += requiredSlots;
       accessory.scored = true;
       if (accessory.type === "feed") {
-        state.score += 1;
-        message = "Feed scored +1 point. Move an exposed pig onto it to make a boar.";
+        message = "Feed scored. Drag it onto the scoring area to score 1 point, " +
+          "or move an exposed pig onto it to make a boar.";
       } else {
         message = CARD_NAMES[accessory.type] +
           " scored. Choose a built house to attach it.";
@@ -763,6 +794,79 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function clearScoredItem(state, itemId) {
+    var house;
+    var accessory;
+    var points = 0;
+    var lostPigs = 0;
+    var lostAccessories = 0;
+    var i;
+    var message;
+
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before clearing the table." };
+    }
+
+    house = findHouse(state, itemId);
+    if (house) {
+      if (!house.builtMaterial) {
+        return { success: false, error: "Only a built house can be scored and cleared." };
+      }
+      if (!house.prepaid) {
+        points = POINTS[house.builtMaterial];
+      }
+      lostPigs = house.protectedPigs;
+      lostAccessories = house.accessories ? house.accessories.length : 0;
+      for (i = 0; i < state.houses.length; i += 1) {
+        if (state.houses[i].id === house.id) {
+          state.houses.splice(i, 1);
+          break;
+        }
+      }
+      state.discardCount += 1 + lostAccessories;
+      message = MATERIAL_NAMES[house.builtMaterial] + " house cleared" +
+        (points > 0 ? " for " + points + " point" + (points === 1 ? "" : "s") : "") + ".";
+      if (lostPigs > 0) {
+        message += " Its " + lostPigs + (lostPigs === 1 ? " pig was" : " pigs were") + " lost.";
+      }
+      if (lostAccessories > 0) {
+        message += " " + lostAccessories + (lostAccessories === 1 ? " accessory was" :
+          " accessories were") + " lost.";
+      }
+    } else {
+      accessory = findAccessory(state, itemId);
+      if (!accessory || !accessory.scored) {
+        return { success: false, error: "Only a built house or scored card can be cleared." };
+      }
+      if (accessory.type === "feed" && !accessory.prepaid) {
+        points = 1;
+      }
+      for (i = 0; i < state.accessories.length; i += 1) {
+        if (state.accessories[i].id === itemId) {
+          state.accessories.splice(i, 1);
+          break;
+        }
+      }
+      state.discardCount += 1;
+      message = CARD_NAMES[accessory.type] + " cleared" +
+        (points > 0 ? " for " + points + " point" + (points === 1 ? "" : "s") : "") + ".";
+    }
+
+    state.score += points;
+    if (state.pigs === 0 && protectedPigCount(state) === 0 && state.boarHitPoints.length === 0) {
+      finish(state, "lost", "You cleared away your last pig. Your run is over.");
+    } else {
+      state.lastMessage = message;
+    }
+    return { success: true, message: state.lastMessage, points: points };
+  }
+
   function feedPig(state, feedId) {
     var feed;
     var i;
@@ -828,6 +932,7 @@
     accessoryCosts: ACCESSORY_COSTS,
     accessoryMaterials: ACCESSORY_MATERIALS,
     attachAccessory: attachAccessory,
+    clearScoredItem: clearScoredItem,
     createDeck: createDeck,
     consumeHitpoint: consumeHitpoint,
     discardHand: discardHand,
@@ -843,6 +948,8 @@
     protectPig: protectPig,
     points: POINTS,
     restoreGame: restoreGame,
-    startGame: startGame
+    startGame: startGame,
+    tableCardCount: tableCardCount,
+    tableLimit: TABLE_LIMIT
   };
 }(typeof window !== "undefined" ? window : this));

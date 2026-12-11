@@ -37,6 +37,10 @@
         <section id="tableSection" class="table-section" aria-label="The table">
           <div id="houseBoard" class="house-board" aria-label="Houses and exposed pigs" aria-live="polite">
             <div id="houseCards" class="house-cards" aria-label="Houses and exposed pig cards"></div>
+            <aside id="scoringArea" class="scoring-area" data-scoring-area aria-label="Scoring area">
+              <img src="cards/score-area01.png" alt="" class="scoring-area-art" draggable="false">
+              <p id="tableCount" class="table-count" aria-live="polite"></p>
+            </aside>
           </div>
         </section>
 
@@ -86,7 +90,7 @@
         <ul>
           <li>Start with one house and three pigs. Your hand refills to five after playing a card.</li>
           <li>Play a house card to add a place to build, or play a pig card to gain a life.</li>
-          <li>Build a house with matching materials to score: 1 straw, 2 sticks, or 3 bricks, worth the same number of points. The house is then permanently built and cannot take more materials.</li>
+          <li>Build a house with matching materials: 1 straw, 2 sticks, or 3 bricks. The house is then permanently built and cannot take more materials. Drag a built house onto the scoring area to clear it and score points: 1 for straw, 2 for sticks, or 3 for bricks.</li>
           <li>Built houses have 1 straw, 2 stick, or 3 brick hitpoints. Each wolf attack uses one hitpoint; a house with none left is destroyed, and its pig becomes exposed.</li>
           <li>You can select and play several matching material cards together, as long as they fit in the house.</li>
           <li>Use the discard button to shuffle your entire hand back into the draw pile and draw five cards. You may draw some of the same cards again. Wolves must be played first.</li>
@@ -95,7 +99,10 @@
           <li>Drag a card onto a house, or onto the table to use the selected house. House and pig cards can be dropped on the table.</li>
           <li>Wolves go into your hand and must be played before any other card. Drag one onto an exposed pig to remove it, or onto a built house to damage it. Pigs stay safe in a house until it is destroyed.</li>
           <li>Play a kettle or chimney card, then score the kettle with 1 brick or the chimney with 2 sticks. Scored accessories use their finished artwork and award no points; attach them to a built house. A wolf attacking a built house with both a kettle and chimney wins the game. Attached accessories are lost if the house is destroyed.</li>
-          <li>Play feed and score it with 1 straw for 1 point. Move an exposed pig onto scored feed to turn it into a boar with 2 hitpoints; the feed is discarded after use. Untargeted wolves cannot harm boars, but a wolf dropped onto a boar deals 1 damage, and the boar is destroyed at zero.</li>
+          <li>Play feed and score it with 1 straw. Move an exposed pig onto scored feed to turn it into a boar with 2 hitpoints; the feed is discarded after use. Untargeted wolves cannot harm boars, but a wolf dropped onto a boar deals 1 damage, and the boar is destroyed at zero.</li>
+          <li>Scored feed is worth 1 point when you drag it onto the scoring area. Scored kettles and chimneys award no points when cleared.</li>
+          <li>The table holds up to 6 cards. Houses, exposed pigs, boars, and unattached accessories count toward the limit; pigs and accessories protected inside a house do not. When the table is full, you cannot play new table cards until you clear a scored item.</li>
+          <li>Clearing a built house discards it along with any pigs and accessories it holds, which are lost.</li>
           <li>The run ends when no pigs or boars remain, or when the deck is empty after resolving wolves in your hand.</li>
         </ul>
         <button id="rulesStartButton" class="primary-button" type="button">Start a new game</button>

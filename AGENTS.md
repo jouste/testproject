@@ -25,10 +25,21 @@ decision changes.
 - A new game starts with one house, three exposed pigs, and a hand of five.
   The shuffled 55-card deck contains 4 houses, 11 straw, 9 sticks, 8 bricks,
   8 pigs, 6 wolves, 3 kettles, 2 chimneys, and 4 feed.
-- A house scores using matching materials for its cost (`HOUSE_COSTS`): straw
-  costs 1, stick 2, brick 3. Points equal cost, and houses get 1, 2, or 3
-  hitpoints by material (`HITPOINTS`).
-  Matching resource cards can be played together if they fit.
+- A house is built using matching materials for its cost (`HOUSE_COSTS`): straw
+  costs 1, stick 2, brick 3. Houses get 1, 2, or 3 hitpoints by material
+  (`HITPOINTS`). Matching resource cards can be played together if they fit.
+- Scoring happens only when a scored item is dragged onto the scoring area
+  (`cards/score-area01.png`, right of the house cards); `clearScoredItem` pays
+  once and removes the item. Built houses pay `POINTS` (straw 1, stick 2,
+  brick 3); scored feed pays 1; kettles and chimneys pay 0. Clearing a built
+  house also discards its protected pigs and attached accessories (lost, not
+  returned). Older saves are migrated with `prepaid` flags so already-scored
+  houses and feed do not pay again.
+- The table holds at most `TABLE_LIMIT` (6) cards, counted by
+  `tableCardCount`: houses, unattached accessories, exposed pigs, and boars.
+  Protected pigs and attached accessories are not counted. Table cards cannot
+  be played at the limit (`TABLE_FULL_MESSAGE`), but materials can still go to
+  houses. Clearing a scored item frees a slot.
 - A played pig adds a life. Exposed pigs appear as regular table cards and can
   be moved into a built house. A built house holds up to its material's cost in
   pigs and attached accessories combined: straw 1, stick 2, brick 3. A destroyed house exposes its
@@ -42,7 +53,7 @@ decision changes.
   then attach it to a built house; they award no points and appear as small
   cards on the house. A wolf attacking a house with both wins the game. Older
   unfinished chimneys retain credit for previously supplied bricks.
-- Feed costs 1 straw and scores 1 point. Move an exposed pig onto scored feed
+- Feed costs 1 straw and is worth 1 point when cleared. Move an exposed pig onto scored feed
   to make a boar with 2 hitpoints (`state.boarHitPoints`); the feed is discarded
   after one use. Boars remain exposed on the table, count as surviving lives,
   and are shown with the boar hitpoint graphic. Only a wolf dropped onto a boar
