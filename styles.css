@@ -632,14 +632,15 @@ button:focus-visible {
 
 .hand {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: clamp(10px, 2vw, 20px);
+  padding: 14px 0 16px;
 }
 
 .hand-card {
+  position: relative;
   width: clamp(100px, 13vw, 152px);
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   border: 2px solid transparent;
   border-radius: 5px;
   padding: 0 0 7px;
@@ -648,17 +649,25 @@ button:focus-visible {
   cursor: pointer;
   touch-action: none;
   user-select: none;
+  transform: translateY(var(--fan-offset, 0px)) rotate(var(--fan-angle, 0deg));
+  transform-origin: center bottom;
   transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.hand-card:hover {
-  transform: translateY(-5px);
+.hand-card + .hand-card {
+  margin-left: -20px;
+}
+
+.hand-card:hover,
+.hand-card:focus-visible {
+  z-index: 1;
+  transform: translateY(calc(var(--fan-offset, 0px) - 7px)) rotate(var(--fan-angle, 0deg));
 }
 
 .hand-card.is-selected {
   border-color: var(--ink);
   box-shadow: 0 0 0 3px var(--paper-light);
-  transform: translateY(-6px);
+  transform: translateY(calc(var(--fan-offset, 0px) - 10px)) rotate(var(--fan-angle, 0deg));
 }
 
 .hand-card:disabled {
@@ -676,11 +685,20 @@ button:focus-visible {
 .drag-ghost {
   position: fixed !important;
   z-index: 20;
-  width: clamp(100px, 13vw, 152px) !important;
   margin: 0;
   pointer-events: none;
-  transform: translate(-50%, -55%) rotate(3deg);
+  transform-origin: center center;
+  animation: drag-grow 120ms ease-out both;
   opacity: 0.94;
+}
+
+@keyframes drag-grow {
+  from {
+    transform: translate(-50%, -55%) rotate(3deg) scale(1);
+  }
+  to {
+    transform: translate(-50%, -55%) rotate(3deg) scale(1.1);
+  }
 }
 
 .drag-ghost-count {
@@ -999,12 +1017,12 @@ button:disabled {
     font-size: 0.65rem;
   }
 
-  .hand {
-    gap: 8px;
+  .hand-card {
+    width: min(clamp(78px, 20vw, 108px), calc((100% + 60px) / 4));
   }
 
-  .hand-card {
-    width: clamp(78px, 20vw, 108px);
+  .hand-card + .hand-card {
+    margin-left: -20px;
   }
 
   .card-label {

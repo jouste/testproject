@@ -522,6 +522,8 @@
         (wolfMustPlay ? label + " card. Play the wolf first." : "Select " + label + " card"));
       button.setAttribute("data-card-id", card.id);
       button.setAttribute("draggable", "false");
+      button.style.setProperty("--fan-angle", ((i - (game.hand.length - 1) / 2) * 7) + "deg");
+      button.style.setProperty("--fan-offset", (Math.abs(i - (game.hand.length - 1) / 2) * 8) + "px");
 
       image = element("img", "card-art");
       image.src = PigsGame.cardImages[card.type];
@@ -1175,7 +1177,9 @@
     source.classList.add("is-dragging");
     document.body.classList.add("is-dragging");
     dragGhost = source.cloneNode(true);
+    dragGhost.classList.remove("is-dragging");
     dragGhost.classList.add("drag-ghost");
+    dragGhost.style.width = source.offsetWidth + "px";
     if (dragState.kind === "pig") {
       dragGhost.classList.add("drag-ghost-pig");
     } else if (dragState.kind === "accessory") {
