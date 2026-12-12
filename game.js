@@ -231,7 +231,7 @@
       deck: deck,
       random: random,
       hand: [],
-      houses: [],
+      houses: [createHouse("house-1")],
       accessories: [],
       pigs: 3,
       boarHitPoints: [],
@@ -244,7 +244,7 @@
       discardCount: 0,
       wolvesDrawn: 0,
       wolvesAdded: 0,
-      nextHouseNumber: 1,
+      nextHouseNumber: 2,
       lastMessage: "Choose a card from your hand."
     };
 

@@ -33,24 +33,11 @@
     }
   }
 
-  // The existing rules tests check outcomes after a complete deal.
-  // Most rule tests begin with a house on the table, as the player's first build.
-  function addTestHouse(state) {
-    state.houses.push({
-      id: "house-0",
-      slots: [],
-      builtMaterial: null,
-      hitPoints: [],
-      protectedPigs: 0,
-      accessories: []
-    });
-    return state;
-  }
-
+  // Rule tests begin with the starting house (house-1) that a new game provides.
   PigsGame.startGame = function (options) {
     var state = startGameStep(options);
     finishDealing(state);
-    return addTestHouse(state);
+    return state;
   };
   PigsGame.playCard = function (state, cardId, targetId, boarIndex) {
     var result = playCardStep(state, cardId, targetId, boarIndex);
@@ -122,9 +109,9 @@
   });
 
   test("deals the opening hand one card at a time and blocks actions until finished", function () {
-    var state = addTestHouse(startGameStep({
+    var state = startGameStep({
       deck: createDeckWithTopCards(["straw", "wolf", "pig", "stick", "straw"])
-    }));
+    });
     var deckSize = state.deck.length;
     assertEqual(state.hand.length, 1, "first card is dealt immediately");
     assert(state.dealing, "additional cards are pending");
@@ -152,9 +139,9 @@
   });
 
   test("playing cards does not draw replacements; discarding fills the hand and adds a wolf", function () {
-    var state = addTestHouse(startGameStep({
+    var state = startGameStep({
       deck: createDeckWithTopCards(["stick", "stick", "straw", "straw", "stick"])
-    }));
+    });
     var stickIds = [];
     var totalBefore;
     var i;
@@ -183,9 +170,9 @@
     var i;
     var card;
     for (i = 0; i < types.length; i += 1) {
-      state = addTestHouse(startGameStep({
+      state = startGameStep({
         deck: createDeckWithTopCards([types[i], "brick", "stick", "house"])
-      }));
+      });
       finishDealing(state);
       card = state.hand[0];
       deckSize = state.deck.length;
@@ -210,12 +197,14 @@
     assertEqual(state.status, "complete", "empty deck ends without waiting for a nonexistent card");
   });
 
-  test("starts with no house, three pigs, and a five-card hand", function () {
+  test("starts with one empty house, three pigs, and a five-card hand", function () {
     var state = startGameStep({
       deck: createFullDeckWithSafeTop()
     });
     finishDealing(state);
-    assertEqual(state.houses.length, 0, "starting houses");
+    assertEqual(state.houses.length, 1, "starting houses");
+    assertEqual(state.houses[0].slots.length, 0, "starting house is empty");
+    assertEqual(state.score, 0, "starting house does not score a play");
     assertEqual(state.pigs, 3, "starting pigs");
     assertEqual(state.hand.length, PigsGame.handSize, "starting hand");
     assertEqual(state.deck.length, 50, "remaining deck");
@@ -635,8 +624,9 @@
       }
     }
     assert(PigsGame.playCard(state, chimney.id).success, "chimney should be placed");
-    assert(PigsGame.playCards(state, sticks, chimney.id).success, "sticks should play together");
-    assert(state.accessories[0].scored, "chimney should score");
+    assert(!state.accessories[0].scored, "placed chimney is not scored yet");
+    assert(PigsGame.playCards(state, sticks, chimney.id).success, "two sticks should score the chimney");
+    assert(state.accessories[0].scored, "chimney should be scored");
   });
 
   test("scores feed with straw and uses it once to turn a pig into a boar", function () {
@@ -956,7 +946,7 @@
     assert(!result.success, "house should not protect a second pig");
 
     state.houses.push({
-      id: "house-1",
+      id: "house-2",
       slots: [],
       builtMaterial: null,
       hitPoints: [],
@@ -968,7 +958,7 @@
         break;
       }
     }
-    assert(PigsGame.playCard(state, brickCard.id, "house-1").success,
+    assert(PigsGame.playCard(state, brickCard.id, "house-2").success,
       "brick should play on a separate unfinished house");
     assertEqual(state.status, "playing", "protected pig keeps run alive");
   });
