@@ -648,6 +648,8 @@
     var brickId;
     var i;
     var discardBefore;
+    var playBefore;
+    var scoreBefore;
     for (i = 0; i < state.hand.length; i += 1) {
       if (state.hand[i].type === "feed") {
         feedId = state.hand[i].id;
@@ -672,7 +674,11 @@
     assert(!PigsGame.attachAccessory(state, feedId, state.houses[0].id).success,
       "feed cannot attach to a house");
     discardBefore = state.discardCount;
+    playBefore = state.playPoints;
+    scoreBefore = state.score;
     assert(PigsGame.feedPig(state, feedId).success, "scored feed should transform pig");
+    assert(state.playPoints > playBefore, "feeding a pig counts as a play in the streak");
+    assertEqual(state.score - scoreBefore, state.playPoints - playBefore, "streak play is added to the score");
     assertEqual(state.pigs, 2, "one pig is consumed by transformation");
     assertEqual(state.boarHitPoints.length, 1, "boar is created");
     assertEqual(state.boarHitPoints[0], PigsGame.boarHitpoints, "new boar has full hitpoints");
@@ -1002,11 +1008,12 @@
 
     assert(!PigsGame.clearScoredItem(state, "missing").success, "unknown items cannot be cleared");
     assert(PigsGame.clearScoredItem(state, house.id).success, "built house should clear");
-    assertEqual(state.score, 5, "stick house pays its cost, 2 for its pig, and 1 for its kettle");
+    assertEqual(state.score, 6, "stick house pays 5 and clearing counts as a play worth 1");
     assertEqual(state.houses.length, 0, "cleared house leaves the table");
     assertEqual(state.pigs, 2, "protected pig is scored rather than exposed");
     assert(PigsGame.clearScoredItem(state, "scored-feed").success, "scored feed should clear");
-    assertEqual(state.score, 6, "feed pays one point");
+    assertEqual(state.score, 9, "feed pays one point and counts as the second play worth 2");
+    assertEqual(state.playPoints, 3, "clearing items adds to the play counter");
     assertEqual(state.accessories.length, 0, "feed leaves the table");
     assert(!PigsGame.clearScoredItem(state, "scored-feed").success, "cleared feed cannot clear again");
   });
@@ -1049,9 +1056,9 @@
     state.accessories.push({ id: "scored-chimney", type: "chimney", slots: [], scored: true });
     state.accessories.push({ id: "scored-kettle", type: "kettle", slots: [], scored: true });
     assert(PigsGame.clearScoredItem(state, "scored-chimney").success, "scored chimney should clear");
-    assertEqual(state.score, 2, "loose chimney pays 2");
+    assertEqual(state.score, 3, "loose chimney pays 2 and counts as a play worth 1");
     assert(PigsGame.clearScoredItem(state, "scored-kettle").success, "scored kettle should clear");
-    assertEqual(state.score, 2, "loose kettle pays nothing");
+    assertEqual(state.score, 5, "loose kettle pays nothing but still counts as a play worth 2");
   });
 
   test("each card played is worth one more point than the last until the hand is discarded", function () {
@@ -1101,7 +1108,7 @@
 
     assert(PigsGame.clearScoredItem(state, state.houses[0].id).success, "old house should clear");
     assert(PigsGame.clearScoredItem(state, "old-feed").success, "old feed should clear");
-    assertEqual(state.score, 4, "points already saved are not paid again");
+    assertEqual(state.score, 7, "saved points are not paid again; each clear still counts as a play (1 + 2)");
   });
 
   test("a full table blocks new table cards but still accepts materials for houses", function () {

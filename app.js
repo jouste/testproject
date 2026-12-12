@@ -1101,7 +1101,7 @@
     if (result.success && result.wolfDestroyedCard) {
       shakeScreen("is-wolf-impact");
     } else if (result.success && (countBuiltHouses() > builtBefore ||
-        countScoredAccessories() > scoredBefore)) {
+        countScoredAccessories() > scoredBefore || wolfHitsBoar)) {
       shakeScreen("is-small-impact");
     }
     if (game.status === "playing") {

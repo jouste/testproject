@@ -913,6 +913,7 @@
         (points > 0 ? " for " + points + " point" + (points === 1 ? "" : "s") : "") + ".";
     }
 
+    recordCardPlayed(state);
     state.score += points;
     if (state.pigs === 0 && protectedPigCount(state) === 0 && state.boarHitPoints.length === 0) {
       finish(state, "lost", "You cleared away your last pig. Your run is over.");
@@ -950,6 +951,7 @@
       }
     }
     state.discardCount += 1;
+    recordCardPlayed(state);
     state.lastMessage = "The pig ate the feed and became a boar with " + BOAR_HITPOINTS + " hitpoints.";
     return { success: true, message: state.lastMessage };
   }

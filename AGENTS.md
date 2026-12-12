@@ -46,7 +46,9 @@ decision changes.
   houses. Clearing a scored item frees a slot. A full table of unbuildable
   cards can stall until a wolf or drawn card frees a slot; this is accepted.
 - Clearing pays points, and so does playing cards: the Nth card played since the
-  last discard is worth N points (`recordCardPlayed`), added to the score. The
+  last discard is worth N points (`recordCardPlayed`), added to the score. Clearing
+  a scored item via `clearScoredItem` also calls `recordCardPlayed` once, so it
+  counts as a play. Feeding an exposed pig to scored feed (`feedPig`) also counts. Wolves on boars do not call it. The
   `playPoints` counter above the discard button shows that streak and resets to
   zero on discard, but the score keeps the points already earned.
 - Points come from clearing and from the play streak. A built house left uncleared when the run
@@ -78,8 +80,9 @@ decision changes.
 
 - Support pointer dragging and click-based alternatives on desktop and mobile.
   The hand is fanned, selected cards brighten, and dragged cards grow by 10%.
-  A wolf destroying a house or removing a pig shakes the screen for 400 ms;
-  respect reduced-motion settings.
+  A wolf destroying a house or removing a pig shakes the screen for 400 ms; a
+  wolf hit that leaves a boar alive gives a small, quick shake. Respect
+  reduced-motion settings.
 - Players discard the whole hand, not individual cards. The cards are shuffled
   back into the draw pile, a wolf is inserted at a random position, then five
   are drawn; the same cards may reappear. Plays never draw replacements, so the
