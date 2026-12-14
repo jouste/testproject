@@ -799,11 +799,21 @@
     button.disabled = !canPlay;
   }
 
+  function setCounterText(element, text) {
+    if (element.textContent === text) {
+      return;
+    }
+    element.textContent = text;
+    element.classList.remove("is-changed");
+    void element.offsetWidth;
+    element.classList.add("is-changed");
+  }
+
   function renderStatus() {
     document.getElementById("scoreValue").textContent = String(game.score);
-    document.getElementById("playPoints").textContent = "Plays: " + game.playPoints;
+    setCounterText(document.getElementById("playPoints"), "Plays: " + game.playPoints);
     document.getElementById("deckValue").textContent = String(game.deck.length);
-    document.getElementById("wolfCount").textContent = "Wolves: " + countWolves(game.deck);
+    setCounterText(document.getElementById("wolfCount"), "Wolves: " + countWolves(game.deck));
     document.getElementById("gameMessage").textContent = game.dealing ?
       "Dealing cards... " + game.hand.length + " of " + PigsGame.handSize + "." : game.lastMessage;
     var tableCount = PigsGame.tableCardCount(game);

@@ -901,6 +901,25 @@ body.is-dragging {
   pointer-events: none;
 }
 
+.wolf-count.is-changed,
+.play-points.is-changed {
+  animation: counter-pulse 300ms ease-out;
+}
+
+@keyframes counter-pulse {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.15);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
 .play-points {
   margin: 0;
   border: 2px solid var(--ink);
