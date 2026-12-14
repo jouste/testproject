@@ -54,8 +54,9 @@ decision changes.
 - Points come from clearing and from the play streak. A built house left uncleared when the run
   ends scores nothing.
 - A played pig adds a life. Exposed pigs appear as regular table cards and can
-  be moved into a built house. A built house holds up to its material's cost in
-  pigs and attached accessories combined: straw 1, stick 2, brick 3. A destroyed house exposes its
+  be moved into a built house. A built house holds up to its current hitpoint
+  count in pigs and attached accessories combined: straw 1, stick 2, brick 3, plus
+  any hitpoints added by a hammer (up to 3 total). A destroyed house exposes its
   pig and loses its attached accessories.
 - Wolves in hand must be played before other cards or table actions. A wolf can
   remove one exposed pig, hit a built house holding a pig for 1 hitpoint (destroyed at zero),

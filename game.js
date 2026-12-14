@@ -849,7 +849,7 @@
 
   function houseHasRoom(house) {
     var occupied = (house.protectedPigs || 0) + (house.accessories ? house.accessories.length : 0);
-    return occupied < (house.builtMaterial ? HOUSE_COSTS[house.builtMaterial] : 0);
+    return occupied < (house.builtMaterial && house.hitPoints ? house.hitPoints.length : 0);
   }
 
   function protectPig(state, houseId) {

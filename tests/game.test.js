@@ -733,6 +733,11 @@
     playBefore = state.playPoints;
     assert(PigsGame.useHammer(state, "scored-hammer", house.id).success, "hammer should add a hitpoint");
     assertEqual(house.hitPoints.length, 2, "straw house gains a hitpoint");
+    house.accessories = ["kettle"];
+    assert(PigsGame.houseHasRoom(house), "reinforced straw house has room for a second item");
+    house.accessories.push("chimney");
+    assert(!PigsGame.houseHasRoom(house), "house is full at its hitpoint count");
+    house.accessories = [];
     assert(state.playPoints > playBefore, "using a hammer counts as a play");
     assert(PigsGame.useHammer(state, "second-hammer", house.id).success, "hammer should add a third hitpoint");
     assertEqual(house.hitPoints.length, 3, "hitpoints are capped at three");
