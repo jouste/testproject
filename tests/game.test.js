@@ -532,7 +532,7 @@
       "out-of-range hitpoint should be rejected");
   });
 
-  test("scores kettle with a brick and chimney with sticks", function () {
+  test("scores kettle with a brick and chimney with a stick and a brick", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["kettle", "chimney", "straw", "stick"])
     });
@@ -560,8 +560,6 @@
       { id: "test-stick-1", type: "stick" },
       { id: "test-stick-2", type: "stick" }
     );
-    assert(!PigsGame.playCards(state, ["test-brick-2"], chimney.id).success,
-      "bricks cannot score a chimney");
     assert(!PigsGame.playCards(state, ["test-stick-1"], kettle.id).success,
       "sticks cannot score a kettle");
     result = PigsGame.playCards(state, ["test-brick-1"], kettle.id);
@@ -569,9 +567,11 @@
     result = PigsGame.playCards(state, ["test-stick-1"], chimney.id);
     assert(result.success, "first stick should be accepted");
     assert(!state.accessories[1].scored, "one stick does not score a chimney");
+    assert(!PigsGame.playCards(state, ["test-stick-2"], chimney.id).success,
+      "a chimney takes only one stick");
     state = PigsGame.restoreGame(state);
-    result = PigsGame.playCards(state, ["test-stick-2"], chimney.id);
-    assert(result.success, "second stick should score a chimney");
+    result = PigsGame.playCards(state, ["test-brick-2"], chimney.id);
+    assert(result.success, "a brick should score a chimney holding a stick");
     assert(state.accessories[0].scored, "kettle should be scored");
     assert(state.accessories[1].scored, "chimney should be scored");
     assertEqual(state.score, state.playPoints, "accessories should not award points");
@@ -609,23 +609,30 @@
     assert(PigsGame.restoreGame(state).accessories[0].scored, "mixed-material save remains loadable");
   });
 
-  test("two sticks can score a chimney together", function () {
+  test("chimney needs one stick and one brick, added in either order", function () {
     var state = PigsGame.startGame({
-      deck: createDeckWithTopCards(["stick", "stick", "chimney", "pig"])
+      deck: createDeckWithTopCards(["stick", "stick", "brick", "chimney", "pig"])
     });
     var sticks = [];
+    var brick;
     var chimney;
     var i;
     for (i = 0; i < state.hand.length; i += 1) {
       if (state.hand[i].type === "stick") {
         sticks.push(state.hand[i].id);
+      } else if (state.hand[i].type === "brick") {
+        brick = state.hand[i];
       } else if (state.hand[i].type === "chimney") {
         chimney = state.hand[i];
       }
     }
     assert(PigsGame.playCard(state, chimney.id).success, "chimney should be placed");
-    assert(!state.accessories[0].scored, "placed chimney is not scored yet");
-    assert(PigsGame.playCards(state, sticks, chimney.id).success, "two sticks should score the chimney");
+    assert(!PigsGame.playCards(state, sticks, chimney.id).success,
+      "two sticks cannot score a chimney");
+    assert(PigsGame.playCards(state, [sticks[0]], chimney.id).success, "one stick should be accepted");
+    assert(!state.accessories[0].scored, "a stick alone does not score a chimney");
+    assert(!PigsGame.playCards(state, [sticks[1]], chimney.id).success, "a second stick should be refused");
+    assert(PigsGame.playCards(state, [brick.id], chimney.id).success, "a brick should finish the chimney");
     assert(state.accessories[0].scored, "chimney should be scored");
   });
 

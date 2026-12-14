@@ -290,6 +290,25 @@
     return false;
   }
 
+  function canDropMaterialsOnAccessory(cardIds, accessory) {
+    var type = null;
+    var i;
+    if (!game || !cardIds || cardIds.length === 0) {
+      return false;
+    }
+    for (i = 0; i < game.hand.length; i += 1) {
+      if (game.hand[i].id === cardIds[0]) {
+        type = game.hand[i].type;
+        break;
+      }
+    }
+    if (!type || !PigsGame.accessoryAccepts(accessory, type)) {
+      return false;
+    }
+    return isMaterialDrag(cardIds, type) &&
+      cardIds.length <= PigsGame.accessoryMaterialsLeft(accessory, type);
+  }
+
   function isMaterialDrag(cardIds, material) {
     var i;
     var j;
@@ -542,8 +561,8 @@
 
     for (i = 0; i < game.accessories.length; i += 1) {
       accessory = game.accessories[i];
-      cost = PigsGame.accessoryCosts[accessory.type];
-      material = PigsGame.accessoryMaterials[accessory.type];
+      cost = PigsGame.accessoryTotalSlots(accessory.type);
+      material = PigsGame.accessoryNeedText(accessory);
       isActive = accessory.id === activeAccessoryId;
       isSelected = accessory.id === selectedAccessoryId;
       button = element("button", "accessory-target" +
@@ -715,7 +734,6 @@
     var slotsAvailable;
     var houseCost;
     var resourceLabel;
-    var accessoryCost;
     var accessoryMaterial;
 
     controls.hidden = !card;
@@ -734,29 +752,28 @@
       help.textContent = "This adds one pig to your lives.";
       label = "Play pig card";
     } else if (isAccessory(card.type)) {
-      accessoryCost = PigsGame.accessoryCosts[card.type];
-      accessoryMaterial = PigsGame.accessoryMaterials[card.type];
+      accessoryMaterial = PigsGame.accessoryCostText(card.type);
       help.textContent = "Place the " + PigsGame.cardNames[card.type].toLowerCase() +
-        ", add " + accessoryCost + " " + accessoryMaterial + (accessoryCost === 1 ? "" : "s") +
+        ", add " + accessoryMaterial +
         (card.type === "feed" ?
           " to score it, then move an exposed pig onto it." :
           " to score it, then attach it to a built house.");
       label = "Place " + PigsGame.cardNames[card.type].toLowerCase();
     } else {
       if (accessory) {
-        slotsAvailable = PigsGame.accessoryCosts[accessory.type] - accessory.slots.length;
-        accessoryMaterial = PigsGame.accessoryMaterials[accessory.type];
-        if (card.type !== accessoryMaterial) {
+        slotsAvailable = PigsGame.accessoryMaterialsLeft(accessory, card.type);
+        accessoryMaterial = PigsGame.accessoryMaterialText(accessory.type);
+        if (!PigsGame.accessoryAccepts(accessory, card.type)) {
           canPlay = false;
           help.textContent = "Only " + accessoryMaterial + " cards can score a " +
             PigsGame.cardNames[accessory.type].toLowerCase() + ".";
         } else if (cards.length > slotsAvailable) {
           canPlay = false;
           help.textContent = "This " + PigsGame.cardNames[accessory.type].toLowerCase() +
-            " needs only " + slotsAvailable + " more " + accessoryMaterial +
+            " needs only " + slotsAvailable + " more " + PigsGame.cardNames[card.type].toLowerCase() +
             (slotsAvailable === 1 ? "" : "s") + ".";
         } else {
-          help.textContent = cards.length + " " + accessoryMaterial + " card" +
+          help.textContent = cards.length + " " + PigsGame.cardNames[card.type].toLowerCase() + " card" +
             (cards.length === 1 ? "" : "s") + " selected to score the " +
             PigsGame.cardNames[accessory.type].toLowerCase() + ".";
         }
@@ -1043,7 +1060,7 @@
       activeAccessoryId = activeAccessoryId === accessoryId ? null : accessoryId;
       game.lastMessage = activeAccessoryId === null ?
         "Accessory build target cleared." :
-        "Add " + PigsGame.accessoryMaterials[accessory.type] + " cards to the " +
+        "Add " + PigsGame.accessoryNeedText(accessory) + " cards to the " +
           PigsGame.cardNames[accessory.type].toLowerCase() + ".";
     }
     render("accessory", accessoryId);
@@ -1413,10 +1430,7 @@
             accessory.type === "feed" && accessory.scored && !mustPlayWolf()) {
           accessoryNode.classList.add("is-drop-ready");
         } else if (dragState && dragState.kind === "hand" && accessory &&
-            !accessory.scored && isMaterialDrag(
-              dragState.cardIds, PigsGame.accessoryMaterials[accessory.type]) &&
-            accessory.slots.length + dragState.cardIds.length <=
-              PigsGame.accessoryCosts[accessory.type]) {
+            !accessory.scored && canDropMaterialsOnAccessory(dragState.cardIds, accessory)) {
           accessoryNode.classList.add("is-drop-ready");
         } else {
           accessoryNode.classList.add("is-drop-invalid");

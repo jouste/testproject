@@ -12,8 +12,12 @@
   var BOAR_HITPOINTS = 2;
   var TABLE_LIMIT = 6;
   var TABLE_FULL_MESSAGE = "The table is full. Clear a scored item to make room.";
-  var ACCESSORY_COSTS = { kettle: 1, chimney: 2, feed: 1 };
-  var ACCESSORY_MATERIALS = { kettle: "brick", chimney: "stick", feed: "straw" };
+  var ACCESSORY_RECIPES = {
+    kettle: { brick: 1 },
+    chimney: { stick: 1, brick: 1 },
+    feed: { straw: 1 }
+  };
+  var MATERIAL_ORDER = ["straw", "stick", "brick"];
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
   var CARD_NAMES = {
     house: "House",
@@ -350,14 +354,13 @@
     for (i = 0; i < state.accessories.length; i += 1) {
       accessory = state.accessories[i];
       if (!accessory || typeof accessory.id !== "string" ||
-          ACCESSORY_COSTS[accessory.type] === undefined ||
+          ACCESSORY_RECIPES[accessory.type] === undefined ||
           Object.prototype.toString.call(accessory.slots) !== "[object Array]" ||
           typeof accessory.scored !== "boolean") {
         throw new Error("The saved game contains an invalid accessory.");
       }
       for (j = 0; j < accessory.slots.length; j += 1) {
-        if (accessory.slots[j] !== ACCESSORY_MATERIALS[accessory.type] &&
-            !(accessory.type === "chimney" && accessory.slots[j] === "brick")) {
+        if (!accessoryAccepts(accessory, accessory.slots[j])) {
           throw new Error("The saved game contains an invalid accessory material.");
         }
       }
@@ -399,6 +402,84 @@
       }
     }
     return null;
+  }
+
+  function accessoryMaterialList(type) {
+    var materials = [];
+    var i;
+    for (i = 0; i < MATERIAL_ORDER.length; i += 1) {
+      if (ACCESSORY_RECIPES[type][MATERIAL_ORDER[i]]) {
+        materials.push(MATERIAL_ORDER[i]);
+      }
+    }
+    return materials;
+  }
+
+  function joinNames(names, conjunction) {
+    if (names.length <= 1) {
+      return names.join("");
+    }
+    return names.slice(0, -1).join(", ") + " " + conjunction + " " + names[names.length - 1];
+  }
+
+  function accessoryTotalSlots(type) {
+    var materials = accessoryMaterialList(type);
+    var total = 0;
+    var i;
+    for (i = 0; i < materials.length; i += 1) {
+      total += ACCESSORY_RECIPES[type][materials[i]];
+    }
+    return total;
+  }
+
+  function accessoryAccepts(accessory, material) {
+    return ACCESSORY_RECIPES[accessory.type][material] !== undefined;
+  }
+
+  function accessoryMaterialsLeft(accessory, material) {
+    var needed = ACCESSORY_RECIPES[accessory.type][material] || 0;
+    var have = 0;
+    var i;
+    for (i = 0; i < accessory.slots.length; i += 1) {
+      if (accessory.slots[i] === material) {
+        have += 1;
+      }
+    }
+    return Math.max(0, needed - have);
+  }
+
+  function accessoryNeedText(accessory) {
+    var names = [];
+    var materials = accessoryMaterialList(accessory.type);
+    var i;
+    for (i = 0; i < materials.length; i += 1) {
+      if (accessoryMaterialsLeft(accessory, materials[i]) > 0) {
+        names.push(MATERIAL_NAMES[materials[i]]);
+      }
+    }
+    return joinNames(names, "and");
+  }
+
+  function accessoryMaterialText(type) {
+    var names = [];
+    var materials = accessoryMaterialList(type);
+    var i;
+    for (i = 0; i < materials.length; i += 1) {
+      names.push(MATERIAL_NAMES[materials[i]]);
+    }
+    return joinNames(names, "or");
+  }
+
+  function accessoryCostText(type) {
+    var parts = [];
+    var materials = accessoryMaterialList(type);
+    var count;
+    var i;
+    for (i = 0; i < materials.length; i += 1) {
+      count = ACCESSORY_RECIPES[type][materials[i]];
+      parts.push(count + " " + MATERIAL_NAMES[materials[i]] + (count === 1 ? "" : "s"));
+    }
+    return joinNames(parts, "and");
   }
 
   function playCard(state, cardId, houseId, boarIndex) {
@@ -561,7 +642,7 @@
       state.nextHouseNumber += 1;
       state.houses.push(house);
       message = "You added a new house to the table.";
-    } else if (ACCESSORY_COSTS[card.type] !== undefined) {
+    } else if (ACCESSORY_RECIPES[card.type] !== undefined) {
       if (tableCardCount(state) >= TABLE_LIMIT) {
         return { success: false, error: TABLE_FULL_MESSAGE };
       }
@@ -574,8 +655,7 @@
         scored: false
       });
       message = "You placed a " + CARD_NAMES[card.type].toLowerCase() +
-        ". Add " + ACCESSORY_COSTS[card.type] + " " + ACCESSORY_MATERIALS[card.type] +
-        (ACCESSORY_COSTS[card.type] === 1 ? "" : "s") + " to score it.";
+        ". Add " + accessoryCostText(card.type) + " to score it.";
     } else if (card.type === "pig") {
       if (tableCardCount(state) >= TABLE_LIMIT) {
         return { success: false, error: TABLE_FULL_MESSAGE };
@@ -692,19 +772,20 @@
     }
     requiredSlots = house ?
       HOUSE_COSTS[house.slots.length > 0 ? house.slots[0] : cardType] :
-      ACCESSORY_COSTS[accessory.type];
-    slotsAvailable = requiredSlots -
-      (house ? house.slots.length : accessory.slots.length);
+      accessoryTotalSlots(accessory.type);
+    if (accessory && !accessoryAccepts(accessory, cardType)) {
+      return { success: false, error: "Only " + accessoryMaterialText(accessory.type) +
+        " cards can score a " + CARD_NAMES[accessory.type].toLowerCase() + "." };
+    }
+    slotsAvailable = house ?
+      requiredSlots - house.slots.length :
+      accessoryMaterialsLeft(accessory, cardType);
     if (cardIds.length > slotsAvailable) {
       return {
         success: false,
         error: "That target has room for only " + slotsAvailable + " more material card" +
           (slotsAvailable === 1 ? "" : "s") + "."
       };
-    }
-    if (accessory && cardType !== ACCESSORY_MATERIALS[accessory.type]) {
-      return { success: false, error: "Only " + ACCESSORY_MATERIALS[accessory.type] +
-        " cards can score a " + CARD_NAMES[accessory.type].toLowerCase() + "." };
     }
     for (i = state.hand.length - 1; i >= 0; i -= 1) {
       for (j = 0; j < cardIds.length; j += 1) {
@@ -1027,8 +1108,12 @@
     cardNames: CARD_NAMES,
     handSize: HAND_SIZE,
     endImages: END_IMAGES,
-    accessoryCosts: ACCESSORY_COSTS,
-    accessoryMaterials: ACCESSORY_MATERIALS,
+    accessoryAccepts: accessoryAccepts,
+    accessoryCostText: accessoryCostText,
+    accessoryMaterialText: accessoryMaterialText,
+    accessoryMaterialsLeft: accessoryMaterialsLeft,
+    accessoryNeedText: accessoryNeedText,
+    accessoryTotalSlots: accessoryTotalSlots,
     attachAccessory: attachAccessory,
     clearScoredItem: clearScoredItem,
     createDeck: createDeck,
