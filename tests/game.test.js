@@ -677,6 +677,30 @@
     assert(!PigsGame.feedPig(state, feedId).success, "used feed cannot be reused");
   });
 
+  test("scored feed restores one boar hitpoint and is consumed", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
+    });
+    var scoreBefore;
+    var playBefore;
+    state.hand = [];
+    state.accessories.push({ id: "boar-feed", type: "feed", slots: ["straw"], scored: true });
+    state.accessories.push({ id: "raw-feed", type: "feed", slots: [], scored: false });
+    state.boarHitPoints = [1];
+    assert(!PigsGame.feedBoar(state, 0, "raw-feed").success, "unscored feed cannot heal a boar");
+    assert(!PigsGame.feedBoar(state, 3, "boar-feed").success, "missing boar cannot be fed");
+    scoreBefore = state.score;
+    playBefore = state.playPoints;
+    assert(PigsGame.feedBoar(state, 0, "boar-feed").success, "scored feed should heal a boar");
+    assertEqual(state.boarHitPoints[0], 2, "boar regains one hitpoint");
+    assertEqual(state.accessories.length, 1, "only the used feed leaves the table");
+    assert(state.playPoints > playBefore, "feeding a boar counts as a play");
+    assertEqual(state.score - scoreBefore, state.playPoints - playBefore, "boar feeding awards no extra points");
+    state.accessories.push({ id: "second-feed", type: "feed", slots: [], scored: true });
+    assert(!PigsGame.feedBoar(state, 0, "second-feed").success, "full-health boar cannot be fed");
+    assertEqual(state.boarHitPoints[0], 2, "boar hitpoints are capped at the maximum");
+  });
+
   test("untargeted wolves cannot harm boars and targeted wolves deal 1 damage", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
@@ -773,6 +797,7 @@
 
     house.builtMaterial = "brick";
     house.hitPoints = [true, true, true];
+    house.protectedPigs = 1;
     state.score = 4;
     state.accessories = [
       { id: "scored-kettle", type: "kettle", slots: ["brick"], scored: true },
@@ -793,6 +818,24 @@
     assertEqual(house.hitPoints[0], true, "winning attack does not damage the house");
   });
 
+  test("wolves cannot attack a built house without a pig inside", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var house = state.houses[0];
+    var wolf = { id: "empty-house-wolf", type: "wolf" };
+
+    house.builtMaterial = "straw";
+    house.hitPoints = [true];
+    house.protectedPigs = 0;
+    state.hand.push(wolf);
+
+    assert(!PigsGame.playCard(state, wolf.id, house.id).success,
+      "wolf should be rejected for a house with no pig");
+    assertEqual(house.hitPoints[0], true, "rejected wolf does not damage the house");
+    assertEqual(state.hand[state.hand.length - 1].id, wolf.id, "rejected wolf stays in hand");
+  });
+
   test("accessories on different houses do not trigger victory", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
@@ -800,13 +843,14 @@
     var house = state.houses[0];
     house.builtMaterial = "stick";
     house.hitPoints = [true, true];
+    house.protectedPigs = 1;
     house.accessories = ["chimney"];
     state.houses.push({
       id: "other-house",
       slots: [],
       builtMaterial: "straw",
       hitPoints: [true],
-      protectedPigs: 0,
+      protectedPigs: 1,
       accessories: ["kettle"]
     });
     state.hand.push({ id: "test-wolf-split", type: "wolf" });

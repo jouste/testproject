@@ -469,6 +469,9 @@
         if (!house || !house.builtMaterial) {
           return { success: false, error: "Wolves can only attack built houses." };
         }
+        if (!(house.protectedPigs > 0)) {
+          return { success: false, error: "Wolves can only attack a house with a pig inside." };
+        }
         hasKettle = false;
         hasChimney = false;
         for (i = 0; house.accessories && i < house.accessories.length; i += 1) {
@@ -956,6 +959,44 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function feedBoar(state, boarIndex, feedId) {
+    var feed;
+    var i;
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before feeding a boar." };
+    }
+    if (typeof boarIndex !== "number" || boarIndex % 1 !== 0 ||
+        boarIndex < 0 || boarIndex >= state.boarHitPoints.length) {
+      return { success: false, error: "That boar is no longer on the table." };
+    }
+    feed = findAccessory(state, feedId);
+    if (!feed || feed.type !== "feed" || !feed.scored) {
+      return { success: false, error: "Choose a scored feed card for the boar." };
+    }
+    if (state.boarHitPoints[boarIndex] >= BOAR_HITPOINTS) {
+      return { success: false, error: "That boar is already at full hitpoints." };
+    }
+    state.boarHitPoints[boarIndex] += 1;
+    for (i = 0; i < state.accessories.length; i += 1) {
+      if (state.accessories[i].id === feedId) {
+        state.accessories.splice(i, 1);
+        break;
+      }
+    }
+    state.discardCount += 1;
+    recordCardPlayed(state);
+    state.lastMessage = "The boar ate the feed and regained a hitpoint. It now has " +
+      state.boarHitPoints[boarIndex] + " hitpoint" +
+      (state.boarHitPoints[boarIndex] === 1 ? "" : "s") + ".";
+    return { success: true, message: state.lastMessage };
+  }
+
   function consumeHitpoint(state, houseId, hitpointIndex) {
     var house;
     if (state.status !== "playing") {
@@ -994,6 +1035,7 @@
     consumeHitpoint: consumeHitpoint,
     discardHand: discardHand,
     drawNextCard: drawNextCard,
+    feedBoar: feedBoar,
     feedPig: feedPig,
     hitpointImages: HITPOINT_IMAGES,
     hitpoints: HITPOINTS,

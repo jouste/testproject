@@ -58,7 +58,7 @@ decision changes.
   pigs and attached accessories combined: straw 1, stick 2, brick 3. A destroyed house exposes its
   pig and loses its attached accessories.
 - Wolves in hand must be played before other cards or table actions. A wolf can
-  remove one exposed pig, hit a built house for 1 hitpoint (destroyed at zero),
+  remove one exposed pig, hit a built house holding a pig for 1 hitpoint (destroyed at zero),
   or hit a boar for 1 hitpoint (destroyed at zero). If no pig is exposed, an
   untargeted wolf cannot harm protected pigs or boars. Losing the last pig and
   boar ends the run.
@@ -71,7 +71,9 @@ decision changes.
   to make a boar with 2 hitpoints (`state.boarHitPoints`); the feed is discarded
   after one use. Boars remain exposed on the table, count as surviving lives,
   and are shown with the boar hitpoint graphic. Only a wolf dropped onto a boar
-  can damage it, and wolves played on boars score no points; boars cannot be
+  can damage it, and wolves played on boars score no points. Dragging a boar onto
+  scored feed (`feedBoar`) restores 1 hitpoint up to the maximum, consumes the
+  feed, counts as a play, and awards no points; a full-health boar is refused. Boars cannot be
   targeted by clicking.
 - When the draw pile becomes empty, resolve wolves in hand before ending the
   run with its final score. Victory and defeat use the supplied end artwork.
@@ -110,6 +112,8 @@ decision changes.
   and deck-viewer buttons play `sounds/button-click.mp3`; the play and discard
   buttons do not, since their card sounds already play.
 - Progress is saved in browser local storage and can be continued later.
+  The best finished score is stored separately under `pigs.highScore.v1` and
+  shown in the top right of the title screen; it updates when a run ends.
   Preserve existing saves and deck contents when rules or the deck change;
   `restoreGame` migrates older save fields. Save each deal step so an interrupted
   deal can resume. New games confirm before replacing an unfinished save.

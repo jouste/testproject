@@ -7,7 +7,7 @@
   --wood: #c9916e;
   --wood-dark: #ae795b;
   --line: rgba(145, 53, 34, 0.28);
-  --shadow: 0 12px 30px rgba(89, 39, 25, 0.12);
+  --shadow: drop-shadow(0 12px 15px rgba(89, 39, 25, 0.12));
   font-family: Georgia, "Times New Roman", serif;
   color: var(--ink);
   background: var(--paper);
@@ -40,6 +40,7 @@ button:focus-visible {
 }
 
 .title-screen {
+  position: relative;
   display: flex;
   min-height: 100vh;
   flex-direction: column;
@@ -50,11 +51,21 @@ button:focus-visible {
   background: var(--wood);
 }
 
+.high-score {
+  position: absolute;
+  top: clamp(12px, 2vh, 24px);
+  right: clamp(12px, 3vw, 32px);
+  margin: 0;
+  color: var(--ink-dark);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
 .title-art-frame {
   width: min(100%, 1220px);
   aspect-ratio: 1920 / 660;
   overflow: hidden;
-  box-shadow: var(--shadow);
+  filter: var(--shadow);
 }
 
 .title-art-frame img {
@@ -80,7 +91,7 @@ button:focus-visible {
   cursor: pointer;
   font-size: 1.15rem;
   font-weight: 700;
-  transition: transform 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  transition: transform 120ms ease, background-color 120ms ease, filter 120ms ease;
 }
 
 .primary-button {
@@ -96,7 +107,7 @@ button:focus-visible {
 .primary-button:hover,
 .secondary-button:hover {
   transform: translateY(-2px);
-  box-shadow: 0 5px 0 rgba(112, 40, 25, 0.2);
+  filter: drop-shadow(0 5px 0 rgba(112, 40, 25, 0.2));
 }
 
 .title-actions button {
@@ -245,7 +256,6 @@ button:focus-visible {
   border: 1px solid rgba(145, 53, 34, 0.12);
   border-radius: 9px;
   background: linear-gradient(135deg, rgba(201, 145, 110, 0.72), rgba(174, 121, 91, 0.6));
-  box-shadow: inset 0 2px 6px rgba(89, 39, 25, 0.08);
 }
 
 .house-cards {
@@ -284,7 +294,7 @@ button:focus-visible {
   width: 100%;
   height: auto;
   border-radius: 6px;
-  box-shadow: 0 4px 9px rgba(77, 32, 19, 0.2);
+  filter: drop-shadow(0 4px 4.5px rgba(77, 32, 19, 0.2));
 }
 
 .table-count {
@@ -339,7 +349,7 @@ button:focus-visible {
 
 .pig-life-card.is-selected {
   border-radius: 4px;
-  box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--paper-light);
+  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light));
 }
 
 .pig-life-card.is-disabled {
@@ -352,7 +362,7 @@ button:focus-visible {
   width: 100%;
   aspect-ratio: 168 / 250;
   border-radius: 4px;
-  box-shadow: 0 4px 9px rgba(77, 32, 19, 0.2);
+  filter: drop-shadow(0 4px 4.5px rgba(77, 32, 19, 0.2));
   object-fit: cover;
 }
 
@@ -370,7 +380,7 @@ button:focus-visible {
   aspect-ratio: 168 / 250;
   border: 2px solid var(--paper-light);
   border-radius: 4px;
-  box-shadow: 0 4px 10px rgba(77, 32, 19, 0.35);
+  filter: drop-shadow(0 4px 5px rgba(77, 32, 19, 0.35));
   object-fit: cover;
 }
 
@@ -398,7 +408,7 @@ button:focus-visible {
 
 .house-target.is-active {
   border-color: var(--paper-light);
-  box-shadow: 0 0 0 2px var(--ink);
+  filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink));
 }
 
 .house-target:disabled {
@@ -418,7 +428,7 @@ button:focus-visible {
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transition: transform 120ms ease, border-color 120ms ease;
+  transition: transform 120ms ease, border-color 120ms ease, filter 120ms ease;
 }
 
 .accessory-target:hover {
@@ -428,7 +438,7 @@ button:focus-visible {
 .accessory-target.is-active,
 .accessory-target.is-selected {
   border-color: var(--paper-light);
-  box-shadow: 0 0 0 2px var(--ink);
+  filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink));
 }
 
 .accessory-target:disabled {
@@ -440,7 +450,7 @@ button:focus-visible {
   width: 100%;
   aspect-ratio: 168 / 250;
   border-radius: 3px;
-  box-shadow: 0 5px 12px rgba(77, 32, 19, 0.2);
+  filter: drop-shadow(0 5px 6px rgba(77, 32, 19, 0.2));
   object-fit: cover;
 }
 
@@ -488,7 +498,7 @@ button:focus-visible {
 
 .accessory-target.is-drop-ready {
   border-color: var(--paper-light);
-  box-shadow: 0 0 0 3px var(--ink), 0 0 24px rgba(255, 242, 207, 0.85);
+  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 0 12px rgba(255, 242, 207, 0.85));
   transform: translateY(-5px);
 }
 
@@ -516,7 +526,7 @@ button:focus-visible {
   aspect-ratio: 168 / 250;
   border: 2px solid var(--paper-light);
   border-radius: 4px;
-  box-shadow: 0 4px 10px rgba(77, 32, 19, 0.35);
+  filter: drop-shadow(0 4px 5px rgba(77, 32, 19, 0.35));
   object-fit: cover;
 }
 
@@ -528,7 +538,7 @@ button:focus-visible {
   display: block;
   width: 100%;
   border-radius: 3px;
-  box-shadow: 0 5px 12px rgba(77, 32, 19, 0.2);
+  filter: drop-shadow(0 5px 6px rgba(77, 32, 19, 0.2));
 }
 
 .house-slots {
@@ -621,6 +631,14 @@ button:focus-visible {
   gap: 8px;
 }
 
+.wolf-count {
+  margin: 0;
+  color: var(--ink-dark);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 .draw-pile.is-drop-invalid .draw-pile-visual {
   opacity: 0.55;
 }
@@ -639,7 +657,7 @@ button:focus-visible {
   width: 100%;
   height: 100%;
   border-radius: 4px;
-  box-shadow: 0 4px 10px rgba(77, 32, 19, 0.2);
+  filter: drop-shadow(0 4px 5px rgba(77, 32, 19, 0.2));
 }
 
 .draw-pile-card-back {
@@ -661,7 +679,7 @@ button:focus-visible {
 }
 
 .draw-pile.is-empty .draw-pile-card {
-  filter: grayscale(0.7);
+  filter: drop-shadow(0 4px 5px rgba(77, 32, 19, 0.2)) grayscale(0.7);
   opacity: 0.5;
 }
 
@@ -715,7 +733,7 @@ button:focus-visible {
   user-select: none;
   transform: translateY(var(--fan-offset, 0px)) rotate(var(--fan-angle, 0deg));
   transform-origin: center bottom;
-  transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+  transition: transform 120ms ease, border-color 120ms ease, filter 120ms ease;
 }
 
 .hand-card + .hand-card {
@@ -730,7 +748,7 @@ button:focus-visible {
 
 .hand-card.is-selected {
   border-color: var(--ink);
-  box-shadow: 0 0 0 3px var(--paper-light);
+  filter: drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light));
   transform: translateY(calc(var(--fan-offset, 0px) - 10px)) rotate(var(--fan-angle, 0deg));
 }
 
@@ -793,12 +811,12 @@ button:focus-visible {
 
 .house-target.is-drop-ready {
   border-color: var(--paper-light);
-  box-shadow: 0 0 0 3px var(--ink), 0 0 24px rgba(255, 242, 207, 0.85);
+  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 0 12px rgba(255, 242, 207, 0.85));
   transform: translateY(-5px);
 }
 
 .pig-life-card.is-drop-ready {
-  box-shadow: 0 0 0 3px var(--paper-light), 0 0 0 6px var(--ink);
+  filter: drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light)) drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink));
   opacity: 1;
   transform: translateY(-5px);
 }
@@ -829,7 +847,7 @@ body.is-dragging {
   aspect-ratio: 168 / 250;
   object-fit: cover;
   border-radius: 3px;
-  box-shadow: 0 4px 9px rgba(77, 32, 19, 0.2);
+  filter: drop-shadow(0 4px 4.5px rgba(77, 32, 19, 0.2));
 }
 
 .card-label {
@@ -854,7 +872,7 @@ body.is-dragging {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper-light);
-  box-shadow: var(--shadow);
+  filter: var(--shadow);
   transform: translateX(-50%);
 }
 
@@ -917,7 +935,7 @@ body.is-dragging {
   padding: 0;
   border: 0;
   background: url("cards/discard-hand-button-up.png") center / contain no-repeat;
-  box-shadow: none;
+  filter: none;
   cursor: pointer;
   transition: transform 80ms ease;
 }
@@ -967,7 +985,7 @@ button:disabled {
   border-radius: 8px;
   padding: clamp(22px, 5vw, 40px);
   background: var(--paper-light);
-  box-shadow: var(--shadow);
+  filter: var(--shadow);
   text-align: center;
 }
 
@@ -1001,7 +1019,7 @@ button:disabled {
   padding: 0;
   color: var(--ink);
   background: var(--paper-light);
-  box-shadow: var(--shadow);
+  filter: var(--shadow);
 }
 
 .rules-dialog::backdrop {
@@ -1055,7 +1073,7 @@ button:disabled {
   padding: 0;
   color: var(--ink);
   background: var(--paper-light);
-  box-shadow: var(--shadow);
+  filter: var(--shadow);
 }
 
 .deck-dialog::backdrop {

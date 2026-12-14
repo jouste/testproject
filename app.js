@@ -101,6 +101,36 @@
     }
   }
 
+  var highScoreKey = "pigs.highScore.v1";
+
+  function readHighScore() {
+    try {
+      var value = parseInt(window.localStorage.getItem(highScoreKey), 10);
+      return isNaN(value) ? null : value;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function recordHighScore(score) {
+    var best = readHighScore();
+    if (best !== null && score <= best) {
+      return;
+    }
+    try {
+      window.localStorage.setItem(highScoreKey, String(score));
+    } catch (error) {
+      console.error("Could not save the high score:", error);
+    }
+  }
+
+  function showHighScore() {
+    var highScore = document.getElementById("highScore");
+    var best = readHighScore();
+    highScore.textContent = best === null ? "" : "High score: " + best;
+    highScore.hidden = best === null;
+  }
+
   function saveGame() {
     try {
       window.localStorage.setItem(saveKey, JSON.stringify({ version: 1, game: game }));
@@ -111,6 +141,17 @@
       saveFailed = true;
       showSaveNotice("Could not save recent progress. Continue will use the last saved game; check your browser storage settings.");
     }
+  }
+
+  function countWolves(cards) {
+    var count = 0;
+    var i;
+    for (i = 0; i < cards.length; i += 1) {
+      if (cards[i].type === "wolf") {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   function element(tagName, className, text) {
@@ -139,6 +180,7 @@
     cancelScheduledDeal();
     gameScreen.classList.remove("is-wolf-impact");
     refreshSavedGame();
+    showHighScore();
     titleScreen.hidden = false;
     gameScreen.hidden = true;
     newGameButton.focus();
@@ -612,6 +654,7 @@
         hitpointRow.appendChild(hitpointImage);
       }
       button.appendChild(hitpointRow);
+      button.addEventListener("pointerdown", onBoarPointerDown);
       board.appendChild(button);
     }
   }
@@ -760,6 +803,7 @@
     document.getElementById("scoreValue").textContent = String(game.score);
     document.getElementById("playPoints").textContent = "Plays: " + game.playPoints;
     document.getElementById("deckValue").textContent = String(game.deck.length);
+    document.getElementById("wolfCount").textContent = "Wolves: " + countWolves(game.deck);
     document.getElementById("gameMessage").textContent = game.dealing ?
       "Dealing cards... " + game.hand.length + " of " + PigsGame.handSize + "." : game.lastMessage;
     var tableCount = PigsGame.tableCardCount(game);
@@ -788,6 +832,9 @@
     var endSummary = document.getElementById("endSummary");
     var endArtwork = document.getElementById("endArtwork");
     endPanel.hidden = game.status === "playing";
+    if (game.status !== "playing") {
+      recordHighScore(game.finalScore);
+    }
     endArtwork.hidden = game.status !== "lost" && game.status !== "won";
     if (game.status === "lost") {
       endArtwork.src = PigsGame.endImages.defeat;
@@ -1177,6 +1224,24 @@
     gameScreen.classList.add(className);
   }
 
+  function applyBoarFeeding(boarIndex, feedId) {
+    var result = PigsGame.feedBoar(game, boarIndex, feedId);
+    if (!result.success) {
+      game.lastMessage = result.error;
+    } else {
+      playSound(feedScoredSoundPath);
+      shakeScreen("is-small-impact");
+      selectedPigIndex = null;
+      selectedAccessoryId = null;
+      activeAccessoryId = null;
+      selectedCardIds = [];
+      saveGame();
+    }
+    render();
+    document.getElementById("gameMessage").focus();
+    return result;
+  }
+
   function applyPigFeeding(feedId) {
     var result = PigsGame.feedPig(game, feedId);
     if (!result.success) {
@@ -1329,7 +1394,7 @@
       );
       accessory = findAccessoryById(target.accessoryId);
       if (accessoryNode) {
-        if (dragState && dragState.kind === "pig" && accessory &&
+        if (dragState && (dragState.kind === "pig" || dragState.kind === "boar") && accessory &&
             accessory.type === "feed" && accessory.scored && !mustPlayWolf()) {
           accessoryNode.classList.add("is-drop-ready");
         } else if (dragState && dragState.kind === "hand" && accessory &&
@@ -1545,6 +1610,22 @@
     };
   }
 
+  function onBoarPointerDown(event) {
+    if (event.button !== 0 || dragState || game.status !== "playing" ||
+        game.dealing || mustPlayWolf()) {
+      return;
+    }
+    dragState = {
+      pointerId: event.pointerId,
+      kind: "boar",
+      source: event.currentTarget,
+      boarIndex: Number(event.currentTarget.getAttribute("data-boar-index")),
+      startX: event.clientX,
+      startY: event.clientY,
+      started: false
+    };
+  }
+
   function onPigPointerDown(event) {
     if (event.button !== 0 || dragState || game.status !== "playing" ||
         game.dealing || mustPlayWolf()) {
@@ -1584,6 +1665,7 @@
     var dragKind;
     var accessoryId;
     var houseId;
+    var boarIndex;
     var itemId;
     if (!dragState || event.pointerId !== dragState.pointerId) {
       return;
@@ -1599,6 +1681,7 @@
     cardId = dragState.cardId;
     accessoryId = dragState.accessoryId;
     houseId = dragState.houseId;
+    boarIndex = dragState.boarIndex;
     itemId = dragKind === "house" ? houseId : accessoryId;
     if (event.cancelable) {
       event.preventDefault();
@@ -1629,6 +1712,13 @@
       } else if (dragKind === "house") {
         game.lastMessage = "Drag the built house onto the scoring area to score it.";
         render();
+      } else if (dragKind === "boar") {
+        if (target.accessoryId) {
+          applyBoarFeeding(boarIndex, target.accessoryId);
+        } else {
+          game.lastMessage = "Drop a boar onto scored feed to heal it.";
+          render();
+        }
       } else if (dragKind === "pig") {
 
         if (target.accessoryId) {
@@ -1680,6 +1770,8 @@
         game.lastMessage = "Drop the scored accessory onto a built house to attach it.";
       } else if (dragKind === "house") {
         game.lastMessage = "Drag the built house onto the scoring area to score it.";
+      } else if (dragKind === "boar") {
+        game.lastMessage = "Drop a boar onto scored feed to heal it.";
       } else {
         game.lastMessage = "Drop a pig onto a built house or scored feed.";
       }
