@@ -349,7 +349,6 @@ button:focus-visible {
 
 .pig-life-card.is-selected {
   border-radius: 4px;
-  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light));
 }
 
 .pig-life-card.is-disabled {
@@ -408,7 +407,6 @@ button:focus-visible {
 
 .house-target.is-active {
   border-color: var(--paper-light);
-  filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink));
 }
 
 .house-target:disabled {
@@ -438,7 +436,6 @@ button:focus-visible {
 .accessory-target.is-active,
 .accessory-target.is-selected {
   border-color: var(--paper-light);
-  filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink));
 }
 
 .accessory-target:disabled {
@@ -498,7 +495,6 @@ button:focus-visible {
 
 .accessory-target.is-drop-ready {
   border-color: var(--paper-light);
-  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 0 12px rgba(255, 242, 207, 0.85));
   transform: translateY(-5px);
 }
 
@@ -748,17 +744,9 @@ button:focus-visible {
 
 .hand-card.is-selected {
   border-color: var(--ink);
-  filter: drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light));
   transform: translateY(calc(var(--fan-offset, 0px) - 10px)) rotate(var(--fan-angle, 0deg));
 }
 
-.hand-card.is-selected .card-art,
-.pig-life-card.is-selected .pig-life-art,
-.accessory-target.is-selected .accessory-art,
-.accessory-target.is-active .accessory-art,
-.house-target.is-active .house-art {
-  filter: brightness(1.2);
-}
 
 .hand-card:disabled {
   cursor: default;
@@ -811,12 +799,10 @@ button:focus-visible {
 
 .house-target.is-drop-ready {
   border-color: var(--paper-light);
-  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 0 12px rgba(255, 242, 207, 0.85));
   transform: translateY(-5px);
 }
 
 .pig-life-card.is-drop-ready {
-  filter: drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light)) drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink));
   opacity: 1;
   transform: translateY(-5px);
 }
@@ -1237,4 +1223,34 @@ button:disabled {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* Highlights filter the artwork only so captions stay readable. */
+.pig-life-card.is-selected .pig-life-art {
+  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light)) brightness(1.2);
+}
+
+.house-target.is-active .house-face {
+  filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)) brightness(1.2);
+}
+
+.accessory-target.is-active .accessory-art,
+.accessory-target.is-selected .accessory-art {
+  filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)) brightness(1.2);
+}
+
+.accessory-target.is-drop-ready .accessory-art {
+  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 0 12px rgba(255, 242, 207, 0.85));
+}
+
+.house-target.is-drop-ready .house-face {
+  filter: drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 0 12px rgba(255, 242, 207, 0.85));
+}
+
+.pig-life-card.is-drop-ready .pig-life-art {
+  filter: drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light)) drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink));
+}
+
+.hand-card.is-selected .card-art {
+  filter: drop-shadow(3px 0 0 var(--paper-light)) drop-shadow(-3px 0 0 var(--paper-light)) drop-shadow(0 3px 0 var(--paper-light)) drop-shadow(0 -3px 0 var(--paper-light)) brightness(1.2);
 }
