@@ -65,7 +65,6 @@ button:focus-visible {
   width: min(100%, 1220px);
   aspect-ratio: 1920 / 660;
   overflow: hidden;
-  filter: var(--shadow);
 }
 
 .title-art-frame img {
