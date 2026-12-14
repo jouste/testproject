@@ -85,14 +85,15 @@
     WScript.Echo("PASS " + name);
   }
 
-  test("creates the specified 55-card deck", function () {
+  test("creates the specified 61-card deck", function () {
     var deck = PigsGame.createDeck();
     var counts = {};
     var i;
     for (i = 0; i < deck.length; i += 1) {
       counts[deck[i].type] = (counts[deck[i].type] || 0) + 1;
     }
-    assertEqual(deck.length, 55, "deck size");
+    assertEqual(deck.length, 61, "deck size");
+    assertEqual(counts.hammer, 6, "hammer count");
     assertEqual(counts.house, 4, "house count");
     assertEqual(counts.straw, 11, "straw count");
     assertEqual(counts.stick, 9, "stick count");
@@ -207,7 +208,7 @@
     assertEqual(state.score, 0, "starting house does not score a play");
     assertEqual(state.pigs, 3, "starting pigs");
     assertEqual(state.hand.length, PigsGame.handSize, "starting hand");
-    assertEqual(state.deck.length, 50, "remaining deck");
+    assertEqual(state.deck.length, 56, "remaining deck");
     assertEqual(state.status, "playing", "run status");
   });
 
@@ -706,6 +707,41 @@
     state.accessories.push({ id: "second-feed", type: "feed", slots: [], scored: true });
     assert(!PigsGame.feedBoar(state, 0, "second-feed").success, "full-health boar cannot be fed");
     assertEqual(state.boarHitPoints[0], 2, "boar hitpoints are capped at the maximum");
+  });
+
+  test("a hammer paid for with one stick can add or repair house hitpoints up to three", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["brick", "brick", "brick", "house"])
+    });
+    var house = state.houses[0];
+    var playBefore;
+    state.hand = [{ id: "stick-for-hammer", type: "stick" }];
+    house.builtMaterial = "straw";
+    house.slots = [];
+    house.hitPoints = [true];
+    state.accessories.push({ id: "raw-hammer", type: "hammer", slots: [], scored: false });
+    state.accessories.push({ id: "scored-hammer", type: "hammer", slots: ["stick"], scored: true });
+    state.accessories.push({ id: "second-hammer", type: "hammer", slots: ["stick"], scored: true });
+    state.accessories.push({ id: "third-hammer", type: "hammer", slots: ["stick"], scored: true });
+    state.accessories.push({ id: "fourth-hammer", type: "hammer", slots: ["stick"], scored: true });
+
+    assert(!PigsGame.useHammer(state, "raw-hammer", house.id).success, "unscored hammer cannot be used");
+    assert(PigsGame.playCards(state, ["stick-for-hammer"], "raw-hammer").success, "one stick should score a hammer");
+    assertEqual(state.accessories[0].scored, true, "a completed hammer is scored");
+    assert(!PigsGame.attachAccessory(state, "scored-hammer", house.id).success, "hammers cannot attach like kettles");
+
+    playBefore = state.playPoints;
+    assert(PigsGame.useHammer(state, "scored-hammer", house.id).success, "hammer should add a hitpoint");
+    assertEqual(house.hitPoints.length, 2, "straw house gains a hitpoint");
+    assert(state.playPoints > playBefore, "using a hammer counts as a play");
+    assert(PigsGame.useHammer(state, "second-hammer", house.id).success, "hammer should add a third hitpoint");
+    assertEqual(house.hitPoints.length, 3, "hitpoints are capped at three");
+    assert(!PigsGame.useHammer(state, "third-hammer", house.id).success, "full house refuses an extra hammer");
+
+    house.hitPoints[0] = false;
+    assert(PigsGame.useHammer(state, "third-hammer", house.id).success, "hammer should repair a lost hitpoint");
+    assertEqual(house.hitPoints[0], true, "lost hitpoint is repaired");
+    assert(!PigsGame.useHammer(state, "fourth-hammer", house.id).success, "full house refuses repair with no losses");
   });
 
   test("untargeted wolves cannot harm boars and targeted wolves deal 1 damage", function () {

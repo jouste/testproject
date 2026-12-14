@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf", "kettle", "chimney", "feed"];
+  var CARD_TYPES = ["house", "straw", "stick", "brick", "pig", "wolf", "kettle", "chimney", "feed", "hammer"];
   var HAND_SIZE = 5;
   var HOUSE_COSTS = { straw: 1, stick: 2, brick: 3 };
   var POINTS = { straw: 1, stick: 2, brick: 3 };
@@ -10,12 +10,14 @@
   var LOOSE_CHIMNEY_POINTS = 2;
   var HITPOINTS = { straw: 1, stick: 2, brick: 3 };
   var BOAR_HITPOINTS = 2;
+  var MAX_HOUSE_HITPOINTS = 3;
   var TABLE_LIMIT = 6;
   var TABLE_FULL_MESSAGE = "The table is full. Clear a scored item to make room.";
   var ACCESSORY_RECIPES = {
     kettle: { brick: 1 },
     chimney: { stick: 1, brick: 1 },
-    feed: { straw: 1 }
+    feed: { straw: 1 },
+    hammer: { stick: 1 }
   };
   var MATERIAL_ORDER = ["straw", "stick", "brick"];
   var MATERIAL_NAMES = { straw: "straw", stick: "stick", brick: "brick" };
@@ -28,7 +30,8 @@
     wolf: "Wolf",
     kettle: "Kettle",
     chimney: "Chimney",
-    feed: "Feed"
+    feed: "Feed",
+    hammer: "Hammer"
   };
   var CARD_IMAGES = {
     house: "cards/pigs_card_house.png",
@@ -44,7 +47,9 @@
     kettleScored: "cards/pigs_card_kettle_scored.png",
     chimneyScored: "cards/pigs_card_chimney_scored.png",
     feed: "cards/pigs_card_feed.png",
-    feedScored: "cards/pigs_card_feed_scored.png"
+    feedScored: "cards/pigs_card_feed_scored.png",
+    hammer: "cards/pigs_card_hammer.png",
+    hammerScored: "cards/pigs_card_hammer_scored.png"
   };
   var END_IMAGES = {
     victory: "cards/pigs_victory.png",
@@ -72,7 +77,8 @@
       ["wolf", 6],
       ["kettle", 3],
       ["chimney", 2],
-      ["feed", 4]
+      ["feed", 4],
+      ["hammer", 6]
     ];
     var deck = [];
     var i;
@@ -822,6 +828,8 @@
       if (accessory.type === "feed") {
         message = "Feed scored. Drag it onto the scoring area to score 1 point, " +
           "or move an exposed pig onto it to make a boar.";
+      } else if (accessory.type === "hammer") {
+        message = "Hammer scored. Drag it onto a built house to add a hitpoint or repair one.";
       } else {
         message = CARD_NAMES[accessory.type] +
           " scored. Choose a built house to attach it.";
@@ -890,7 +898,7 @@
       return { success: false, error: "Play the wolf before attaching an accessory." };
     }
     accessory = findAccessory(state, accessoryId);
-    if (!accessory || !accessory.scored || accessory.type === "feed") {
+    if (!accessory || !accessory.scored || accessory.type === "feed" || accessory.type === "hammer") {
       return { success: false, error: "Only a scored kettle or chimney can be attached." };
     }
     house = findHouse(state, houseId);
@@ -1078,6 +1086,76 @@
     return { success: true, message: state.lastMessage };
   }
 
+  function houseCanUseHammer(house) {
+    var i;
+    if (!house || !house.builtMaterial) {
+      return false;
+    }
+    if (house.hitPoints.length < MAX_HOUSE_HITPOINTS) {
+      return true;
+    }
+    for (i = 0; i < house.hitPoints.length; i += 1) {
+      if (!house.hitPoints[i]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function useHammer(state, hammerId, houseId) {
+    var hammer;
+    var house;
+    var i;
+    var lostIndex = -1;
+    var message;
+
+    if (state.status !== "playing") {
+      return { success: false, error: "This run has ended. Start a new game to play again." };
+    }
+    if (state.dealing) {
+      return { success: false, error: "Wait until the cards have been dealt." };
+    }
+    if (hasWolfInHand(state)) {
+      return { success: false, error: "Play the wolf before using a hammer." };
+    }
+    hammer = findAccessory(state, hammerId);
+    if (!hammer || hammer.type !== "hammer" || !hammer.scored) {
+      return { success: false, error: "Choose a scored hammer for the house." };
+    }
+    house = findHouse(state, houseId);
+    if (!house || !house.builtMaterial) {
+      return { success: false, error: "Choose a built house for the hammer." };
+    }
+    if (!houseCanUseHammer(house)) {
+      return { success: false, error: "That house is already at full hitpoints." };
+    }
+
+    if (house.hitPoints.length < MAX_HOUSE_HITPOINTS) {
+      house.hitPoints.push(true);
+      message = "The hammer added a hitpoint to the house.";
+    } else {
+      for (i = 0; i < house.hitPoints.length; i += 1) {
+        if (!house.hitPoints[i]) {
+          lostIndex = i;
+          break;
+        }
+      }
+      house.hitPoints[lostIndex] = true;
+      message = "The hammer repaired a lost hitpoint on the house.";
+    }
+
+    for (i = 0; i < state.accessories.length; i += 1) {
+      if (state.accessories[i].id === hammerId) {
+        state.accessories.splice(i, 1);
+        break;
+      }
+    }
+    state.discardCount += 1;
+    recordCardPlayed(state);
+    state.lastMessage = message;
+    return { success: true, message: state.lastMessage };
+  }
+
   function consumeHitpoint(state, houseId, hitpointIndex) {
     var house;
     if (state.status !== "playing") {
@@ -1122,6 +1200,8 @@
     drawNextCard: drawNextCard,
     feedBoar: feedBoar,
     feedPig: feedPig,
+    houseCanUseHammer: houseCanUseHammer,
+    useHammer: useHammer,
     hitpointImages: HITPOINT_IMAGES,
     hitpoints: HITPOINTS,
     houseCosts: HOUSE_COSTS,

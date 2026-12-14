@@ -250,7 +250,7 @@
   }
 
   function isAccessory(type) {
-    return type === "kettle" || type === "chimney" || type === "feed";
+    return type === "kettle" || type === "chimney" || type === "feed" || type === "hammer";
   }
 
   function materialName(type) {
@@ -575,7 +575,9 @@
         (accessory.scored ?
           (accessory.type === "feed" ?
             "scored, move an exposed pig onto it to make a boar" :
-            "scored, select it and then choose a built house to attach it") :
+            accessory.type === "hammer" ?
+              "scored, select it and then choose a built house to add or repair a hitpoint" :
+              "scored, select it and then choose a built house to attach it") :
           accessory.slots.length + " of " + cost + " materials, select to add " + material + " cards"));
       button.setAttribute("data-accessory-id", accessory.id);
 
@@ -605,6 +607,7 @@
 
       caption = accessory.scored ?
         (accessory.type === "feed" ? "Feed · Scored · add a pig" :
+          accessory.type === "hammer" ? "Hammer · Scored · use on a built house" :
           PigsGame.cardNames[accessory.type] + " · Scored · attach to a built house") :
         PigsGame.cardNames[accessory.type] + " · " + accessory.slots.length +
           "/" + cost + " · add " + material;
@@ -757,7 +760,9 @@
         ", add " + accessoryMaterial +
         (card.type === "feed" ?
           " to score it, then move an exposed pig onto it." :
-          " to score it, then attach it to a built house.");
+          card.type === "hammer" ?
+            " to score it, then use it on a built house to add or repair a hitpoint." :
+            " to score it, then attach it to a built house.");
       label = "Place " + PigsGame.cardNames[card.type].toLowerCase();
     } else {
       if (accessory) {
@@ -1053,8 +1058,10 @@
       selectedAccessoryId = selectedAccessoryId === accessoryId ? null : accessoryId;
       game.lastMessage = selectedAccessoryId === null ?
         "Accessory selection cleared." :
+      (accessory.type === "hammer" ?
+        "Select a built house to use the hammer on." :
         "Select a built house to attach the " +
-          PigsGame.cardNames[accessory.type].toLowerCase() + ".";
+          PigsGame.cardNames[accessory.type].toLowerCase() + ".");
     } else {
       selectedAccessoryId = null;
       activeAccessoryId = activeAccessoryId === accessoryId ? null : accessoryId;
@@ -1232,7 +1239,10 @@
   }
 
   function applyAccessoryAttach(accessoryId, houseId) {
-    var result = PigsGame.attachAccessory(game, accessoryId, houseId);
+    var accessory = findAccessoryById(accessoryId);
+    var result = accessory && accessory.type === "hammer" ?
+      PigsGame.useHammer(game, accessoryId, houseId) :
+      PigsGame.attachAccessory(game, accessoryId, houseId);
     if (!result.success) {
       game.lastMessage = result.error;
     } else {
@@ -1493,7 +1503,10 @@
         } else if (dragState && dragState.kind === "accessory") {
           accessory = findAccessoryById(dragState.accessoryId);
           if (!accessory || accessory.type === "feed" || !accessory.scored || !targetHouse ||
-              !targetHouse.builtMaterial || !PigsGame.houseHasRoom(targetHouse)) {
+              !targetHouse.builtMaterial ||
+              (accessory.type === "hammer" ?
+                !PigsGame.houseCanUseHammer(targetHouse) :
+                !PigsGame.houseHasRoom(targetHouse))) {
             houseNode.classList.add("is-drop-invalid");
             return;
           }

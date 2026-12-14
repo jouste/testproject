@@ -23,8 +23,8 @@ decision changes.
 ## Rules and deck
 
 - A new game starts with one empty, unbuilt house, three exposed pigs, and a hand of five.
-  The shuffled 55-card deck contains 4 houses, 11 straw, 9 sticks, 8 bricks,
-  8 pigs, 6 wolves, 3 kettles, 2 chimneys, and 4 feed.
+  The shuffled 61-card deck contains 4 houses, 11 straw, 9 sticks, 8 bricks,
+  8 pigs, 6 wolves, 3 kettles, 2 chimneys, 4 feed, and 6 hammers.
 - A house is built using matching materials for its cost (`HOUSE_COSTS`): straw
   costs 1, stick 2, brick 3. Houses get 1, 2, or 3 hitpoints by material
   (`HITPOINTS`). Matching resource cards can be played together if they fit.
@@ -67,6 +67,7 @@ decision changes.
   kettle awards none. Attached ones are worth 1 point each when the house is cleared (see above) and appear as small
   cards on the house. A wolf attacking a house with both wins the game. Older
   unfinished chimneys retain credit for previously supplied materials (bricks or sticks).
+- A hammer costs 1 stick and scores like other accessories. A scored hammer is dragged or selected and then used on a built house: it adds a hitpoint up to 3 total, or repairs one lost hitpoint once the house is at 3. It is consumed, counts as a play (`useHammer`), and a loose scored hammer pays 0. Hammers cannot be attached like kettles or chimneys.
 - Feed costs 1 straw and is worth 1 point when cleared. Move an exposed pig onto scored feed
   to make a boar with 2 hitpoints (`state.boarHitPoints`); the feed is discarded
   after one use. Boars remain exposed on the table, count as surviving lives,
