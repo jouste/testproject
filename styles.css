@@ -901,7 +901,15 @@ body.is-dragging {
   pointer-events: none;
 }
 
+.wolf-head {
+  display: block;
+  width: 56px;
+  height: auto;
+  pointer-events: none;
+}
+
 .wolf-count.is-changed,
+.wolf-head.is-changed,
 .play-points.is-changed {
   animation: counter-pulse 300ms ease-out;
 }
