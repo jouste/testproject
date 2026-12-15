@@ -386,6 +386,12 @@ button:focus-visible {
   margin-left: calc(var(--attached-card-width) * -0.5);
 }
 
+.house-target,
+.accessory-target,
+.pig-life-card {
+  rotate: var(--table-tilt, 0deg);
+}
+
 .house-target {
   --attached-card-width: clamp(58px, 6vw, 78px);
   position: relative;

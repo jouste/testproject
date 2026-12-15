@@ -667,6 +667,21 @@
       message = "You placed a " + CARD_NAMES[card.type].toLowerCase() +
         ". Add " + accessoryCostText(card.type) + " to score it.";
     } else if (card.type === "pig") {
+      if (houseId !== null && houseId !== undefined) {
+        house = findHouse(state, houseId);
+        if (!house || !house.builtMaterial) {
+          return { success: false, error: "Only a built house can protect a pig." };
+        }
+        if (!houseHasRoom(house)) {
+          return { success: false, error: "This house has no room for another pig or accessory." };
+        }
+        state.hand.splice(handIndex, 1);
+        recordCardPlayed(state);
+        house.protectedPigs += 1;
+        state.discardCount += 1;
+        state.lastMessage = "You played a pig into a built house. It is safe there.";
+        return { success: true, message: state.lastMessage };
+      }
       if (tableCardCount(state) >= TABLE_LIMIT) {
         return { success: false, error: TABLE_FULL_MESSAGE };
       }

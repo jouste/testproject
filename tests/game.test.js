@@ -773,7 +773,8 @@
 
   test("untargeted wolves cannot harm boars and targeted wolves deal 1 damage", function () {
     var state = PigsGame.startGame({
-      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"]),
+      random: function () { return 0.9; }
     });
     var result;
     state.accessories.push({ id: "ready-feed", type: "feed", slots: ["straw"], scored: true });
@@ -1095,6 +1096,40 @@
     assert(!PigsGame.attachAccessory(state, "chimney-1", house.id).success, "brick house should reject an accessory");
     assertEqual(state.pigs, 1, "rejected pig stays exposed");
     assertEqual(state.accessories.length, 1, "rejected accessory stays on the table");
+  });
+
+  test("a pig in hand can be played straight into a built house with room", function () {
+    var state = PigsGame.startGame({
+      deck: ["straw", "stick", "straw", "stick", "straw", "stick"]
+    });
+    var house = state.houses[0];
+    var playBefore;
+    var pigsBefore;
+
+    house.builtMaterial = "straw";
+    house.hitPoints = [true];
+    state.hand = [{ id: "pig-hand-1", type: "pig" }, { id: "pig-hand-2", type: "pig" }];
+    playBefore = state.playPoints;
+    pigsBefore = state.pigs;
+
+    assert(PigsGame.playCard(state, "pig-hand-1", house.id).success, "pig should enter a built house");
+    assertEqual(house.protectedPigs, 1, "pig is protected inside the house");
+    assertEqual(state.pigs, pigsBefore, "a hand pig does not become an exposed pig");
+    assertEqual(state.hand.length, 1, "played pig leaves the hand");
+    assert(state.playPoints > playBefore, "playing a pig into a house counts as a play");
+    assert(!PigsGame.playCard(state, "pig-hand-2", house.id).success, "full straw house rejects a second pig");
+    assertEqual(state.hand.length, 1, "rejected pig stays in hand");
+  });
+
+  test("a hand pig cannot be played into an unbuilt house", function () {
+    var state = PigsGame.startGame({
+      deck: ["straw", "stick", "straw", "stick", "straw", "stick"]
+    });
+    state.hand = [{ id: "pig-hand", type: "pig" }];
+
+    assert(!PigsGame.playCard(state, "pig-hand", state.houses[0].id).success,
+      "unbuilt house should refuse a hand pig");
+    assertEqual(state.hand.length, 1, "refused pig stays in hand");
   });
 
   test("clearing a scored item awards its points once and removes what it held", function () {
