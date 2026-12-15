@@ -749,6 +749,28 @@
     assert(!PigsGame.useHammer(state, "fourth-hammer", house.id).success, "full house refuses repair with no losses");
   });
 
+  test("a wolf played on a boar only hurts it when the coin lands tails", function () {
+    var heads = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"]),
+      random: function () { return 0.1; }
+    });
+    var tails = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "house"]),
+      random: function () { return 0.9; }
+    });
+
+    heads.hand = [{ id: "wolf-heads", type: "wolf" }];
+    heads.boarHitPoints = [2];
+    assert(PigsGame.playCard(heads, "wolf-heads", null, 0).success, "wolf can be played on a boar");
+    assertEqual(heads.boarHitPoints[0], 2, "heads leaves the boar unhurt");
+    assertEqual(heads.hand.length, 0, "heads still uses up the wolf");
+
+    tails.hand = [{ id: "wolf-tails", type: "wolf" }];
+    tails.boarHitPoints = [2];
+    assert(PigsGame.playCard(tails, "wolf-tails", null, 0).success, "wolf can be played on a boar");
+    assertEqual(tails.boarHitPoints[0], 1, "tails costs the boar one hitpoint");
+  });
+
   test("untargeted wolves cannot harm boars and targeted wolves deal 1 damage", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "house"])

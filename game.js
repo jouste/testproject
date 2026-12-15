@@ -532,11 +532,15 @@
 
         state.hand.splice(handIndex, 1);
         state.discardCount += 1;
+        if (state.random() < 0.5) {
+          state.lastMessage = "Heads! The wolf was played, but the boar was not hurt.";
+          return { success: true, message: state.lastMessage, wolfDestroyedCard: false };
+        }
         state.boarHitPoints[boarIndex] -= 1;
         boarDestroyed = state.boarHitPoints[boarIndex] <= 0;
         if (boarDestroyed) {
           state.boarHitPoints.splice(boarIndex, 1);
-          message = "The wolf destroyed a boar.";
+          message = "Tails! The wolf destroyed a boar.";
           if (state.pigs === 0 && protectedPigCount(state) === 0 &&
               state.boarHitPoints.length === 0) {
             state.lastMessage = message;
@@ -544,7 +548,7 @@
             return { success: true, message: state.lastMessage, wolfDestroyedCard: true };
           }
         } else {
-          message = "The wolf hit a boar. " + state.boarHitPoints[boarIndex] +
+          message = "Tails! The wolf hit a boar. " + state.boarHitPoints[boarIndex] +
             " hitpoint" + (state.boarHitPoints[boarIndex] === 1 ? "" : "s") + " remain.";
         }
         state.lastMessage = message;

@@ -74,7 +74,9 @@ decision changes.
   to make a boar with 2 hitpoints (`state.boarHitPoints`); the feed is discarded
   after one use. Boars remain exposed on the table, count as surviving lives,
   and are shown with the boar hitpoint graphic. Only a wolf dropped onto a boar
-  can damage it, and wolves played on boars score no points. Dragging a boar onto
+  can damage it, and wolves played on boars score no points. Each wolf played on a
+  boar flips a coin (`state.random`): heads plays the wolf without damage, tails
+  deals the usual 1 damage. Dragging a boar onto
   scored feed (`feedBoar`) restores 1 hitpoint up to the maximum, consumes the
   feed, counts as a play, and awards no points; a full-health boar is refused. Boars cannot be
   targeted by clicking.
