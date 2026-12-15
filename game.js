@@ -54,7 +54,13 @@
     feed: "cards/pigs_card_feed.png",
     feedScored: "cards/pigs_card_feed_scored.png",
     hammer: "cards/pigs_card_hammer.png",
-    hammerScored: "cards/pigs_card_hammer_scored.png"
+    hammerScored: "cards/pigs_card_hammer_scored.png",
+    costStraw: "cards/cost-straw.png",
+    costStick: "cards/cost-stick.png",
+    costBrick: "cards/cost-brick.png",
+    costStrawUnpaid: "cards/cost-straw-unpaid.png",
+    costStickUnpaid: "cards/cost-stick-unpaid.png",
+    costBrickUnpaid: "cards/cost-brick-unpaid.png"
   };
   var END_IMAGES = {
     victory: "cards/pigs_victory.png",
@@ -469,6 +475,24 @@
       }
     }
     return joinNames(names, "and");
+  }
+
+  function accessoryCostSlots(accessory) {
+    // One entry per cost unit, in recipe order: paid units first, then unpaid.
+    var result = [];
+    var materials = accessoryMaterialList(accessory.type);
+    var i;
+    var j;
+    var needed;
+    var unpaid;
+    for (i = 0; i < materials.length; i += 1) {
+      needed = ACCESSORY_RECIPES[accessory.type][materials[i]];
+      unpaid = accessoryMaterialsLeft(accessory, materials[i]);
+      for (j = 0; j < needed; j += 1) {
+        result.push({ material: materials[i], paid: j < needed - unpaid });
+      }
+    }
+    return result;
   }
 
   function accessoryMaterialText(type) {
@@ -1213,6 +1237,7 @@
     handSize: HAND_SIZE,
     endImages: END_IMAGES,
     accessoryAccepts: accessoryAccepts,
+    accessoryCostSlots: accessoryCostSlots,
     accessoryCostText: accessoryCostText,
     accessoryMaterialText: accessoryMaterialText,
     accessoryMaterialsLeft: accessoryMaterialsLeft,

@@ -284,6 +284,12 @@
     return "house" + names[material] + (house.builtMaterial ? "Scored" : "");
   }
 
+  function costIconSrc(material, paid) {
+    // Cost icons show a filled icon for a paid unit and the unpaid outline otherwise.
+    var names = { straw: "Straw", stick: "Stick", brick: "Brick" };
+    return PigsGame.cardImages["cost" + names[material] + (paid ? "" : "Unpaid")];
+  }
+
   function mustPlayWolf() {
     var i;
     if (!game) {
@@ -526,10 +532,11 @@
         slots = element("span", "house-slots");
         for (j = 0; j < houseCostFor(house, null); j += 1) {
           slot = element("span", "house-slot");
-          if (house.slots[j]) {
-            resourceImage = element("img", "slot-card");
-            resourceImage.src = PigsGame.cardImages[house.slots[j]];
-            resourceImage.alt = PigsGame.cardNames[house.slots[j]];
+          if (house.slots.length > 0) {
+            resourceImage = element("img", "cost-icon");
+            resourceImage.src = costIconSrc(house.slots[0], j < house.slots.length);
+            resourceImage.alt = "";
+            resourceImage.setAttribute("draggable", "false");
             slot.appendChild(resourceImage);
           }
           slots.appendChild(slot);
@@ -586,6 +593,7 @@
     var slots;
     var slot;
     var materialImage;
+    var costSlots;
     var material;
     var caption;
     var isActive;
@@ -622,17 +630,15 @@
       button.appendChild(image);
 
       if (!accessory.scored) {
-        slots = element("span", "accessory-slots" +
-          (accessory.type === "chimney" ? " is-chimney" : ""));
+        slots = element("span", "accessory-slots");
+        costSlots = PigsGame.accessoryCostSlots(accessory);
         for (j = 0; j < cost; j += 1) {
           slot = element("span", "accessory-slot");
-          if (j < accessory.slots.length) {
-            materialImage = element("img", "accessory-material");
-            materialImage.src = PigsGame.cardImages[accessory.slots[j]];
-            materialImage.alt = PigsGame.cardNames[accessory.slots[j]];
-            materialImage.setAttribute("draggable", "false");
-            slot.appendChild(materialImage);
-          }
+          materialImage = element("img", "cost-icon");
+          materialImage.src = costIconSrc(costSlots[j].material, costSlots[j].paid);
+          materialImage.alt = "";
+          materialImage.setAttribute("draggable", "false");
+          slot.appendChild(materialImage);
           slots.appendChild(slot);
         }
         button.appendChild(slots);
@@ -1413,6 +1419,28 @@
     }
   }
 
+  function setImageSrc(image, path) {
+    if (image && image.getAttribute("src") !== path) {
+      image.setAttribute("src", path);
+    }
+  }
+
+  function restoreHouseArt() {
+    // Put each house back to its real art, undoing any drag preview.
+    var nodes = document.querySelectorAll("[data-house-id]");
+    var house;
+    var image;
+    var i;
+
+    for (i = 0; i < nodes.length; i += 1) {
+      house = findHouseById(nodes[i].getAttribute("data-house-id"));
+      image = nodes[i].querySelector(".house-art");
+      if (house && image) {
+        setImageSrc(image, PigsGame.cardImages[houseArtKey(house)]);
+      }
+    }
+  }
+
   function updateDropHighlight(target) {
     var dropTargets = document.querySelectorAll(
       ".house-target.is-drop-ready, .house-target.is-drop-invalid, " +
@@ -1430,9 +1458,11 @@
     var targetHouse;
     var card;
     var materialDrag;
+    var previewMaterial;
     var i;
     var j;
 
+    restoreHouseArt();
     for (i = 0; i < dropTargets.length; i += 1) {
       dropTargets[i].classList.remove("is-drop-ready");
       dropTargets[i].classList.remove("is-drop-invalid");
@@ -1536,12 +1566,14 @@
             return;
           }
           materialDrag = false;
+          previewMaterial = null;
           for (i = 0; i < dragState.cardIds.length; i += 1) {
             for (j = 0; j < game.hand.length; j += 1) {
               if (game.hand[j].id === dragState.cardIds[i]) {
                 card = game.hand[j];
                 if (isResource(card.type)) {
                   materialDrag = true;
+                  previewMaterial = previewMaterial || card.type;
                 }
                 break;
               }
@@ -1561,6 +1593,11 @@
             houseNode.classList.add("is-drop-invalid");
             return;
           }
+        }
+        if (previewMaterial && targetHouse && !targetHouse.builtMaterial &&
+            (targetHouse.slots.length === 0 || targetHouse.slots[0] === previewMaterial)) {
+          setImageSrc(houseNode.querySelector(".house-art"),
+            PigsGame.cardImages[houseArtKey({ slots: [previewMaterial], builtMaterial: null })]);
         }
         houseNode.classList.add("is-drop-ready");
       }
