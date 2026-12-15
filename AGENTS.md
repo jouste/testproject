@@ -62,7 +62,8 @@ decision changes.
   remove one exposed pig, hit a built house holding a pig for 1 hitpoint (destroyed at zero),
   or hit a boar for 1 hitpoint (destroyed at zero). If no pig is exposed, an
   untargeted wolf cannot harm protected pigs or boars. Losing the last pig and
-  boar ends the run.
+  boar ends the run. Scoring the last pig from the table (clearing a house whose
+  pigs leave none on the table) instead places three new pigs and the run continues.
 - A kettle costs 1 brick and a chimney costs 1 stick and 1 brick. Score each separately,
   then attach it to a built house; unattached, a chimney is worth 2 points and a
   kettle awards none. Attached ones are worth 1 point each when the house is cleared (see above) and appear as small

@@ -1100,6 +1100,26 @@
     assert(!PigsGame.clearScoredItem(state, "scored-feed").success, "cleared feed cannot clear again");
   });
 
+  test("clearing the last pig places new pigs up to the table limit", function () {
+    var state = PigsGame.startGame({
+      deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])
+    });
+    var house = state.houses[0];
+    var i;
+
+    house.builtMaterial = "straw";
+    house.hitPoints = [true];
+    house.protectedPigs = 1;
+    state.pigs = 0;
+    for (i = 0; i < 4; i += 1) {
+      state.accessories.push({ id: "feed-" + i, type: "feed", slots: ["straw"], scored: true });
+    }
+    assert(PigsGame.clearScoredItem(state, house.id).success, "house with the last pig should clear");
+    assertEqual(state.status, "playing", "run continues after the last pig is scored");
+    assertEqual(state.pigs, 2, "new pigs are capped by the table limit");
+    assertEqual(PigsGame.tableCardCount(state), 6, "table holds no more than the limit");
+  });
+
   test("pigs and accessories in a cleared house are worth points", function () {
     var state = PigsGame.startGame({
       deck: createDeckWithTopCards(["straw", "stick", "brick", "pig"])

@@ -1008,7 +1008,9 @@
     recordCardPlayed(state);
     state.score += points;
     if (state.pigs === 0 && protectedPigCount(state) === 0 && state.boarHitPoints.length === 0) {
-      finish(state, "lost", "You cleared away your last pig. Your run is over.");
+      state.pigs = Math.min(3, TABLE_LIMIT - tableCardCount(state));
+      state.lastMessage = "You cleared away your last pig. " + state.pigs +
+        (state.pigs === 1 ? " new pig appears" : " new pigs appear") + " on the table.";
     } else {
       state.lastMessage = message;
     }
