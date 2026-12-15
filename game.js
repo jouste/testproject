@@ -35,7 +35,12 @@
   };
   var CARD_IMAGES = {
     house: "cards/pigs_card_house.png",
-    scoredHouse: "cards/pigs_card_house_scored.png",
+    houseStraw: "cards/pigs_card_house_straw.png",
+    houseStick: "cards/pigs_card_house_stick.png",
+    houseBrick: "cards/pigs_card_house_brick.png",
+    houseStrawScored: "cards/pigs_card_house_straw_scored.png",
+    houseStickScored: "cards/pigs_card_house_stick_scored.png",
+    houseBrickScored: "cards/pigs_card_house_brick_scored.png",
     straw: "cards/pigs_card_straw.png",
     stick: "cards/pigs_card_stick.png",
     brick: "cards/pigs_card_brick.png",

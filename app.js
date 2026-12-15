@@ -273,6 +273,17 @@
     return type ? PigsGame.houseCosts[type] : PigsGame.houseCosts.brick;
   }
 
+  function houseArtKey(house) {
+    // Empty houses show the blueprint; a house takes its material's art once
+    // a resource is in it, and its scored art once built.
+    var material = house.builtMaterial || (house.slots.length > 0 ? house.slots[0] : null);
+    var names = { straw: "Straw", stick: "Stick", brick: "Brick" };
+    if (!material) {
+      return "house";
+    }
+    return "house" + names[material] + (house.builtMaterial ? "Scored" : "");
+  }
+
   function mustPlayWolf() {
     var i;
     if (!game) {
@@ -297,6 +308,10 @@
       }
     }
     return null;
+  }
+
+  function isPigHandDrag(cardIds) {
+    return !!game && !!cardIds && cardIds.length === 1 && handCardType(cardIds[0]) === "pig";
   }
 
   function isWolfDrag(cardIds) {
@@ -475,8 +490,7 @@
 
       face = element("span", "house-face");
       image = element("img", "house-art");
-      image.src = house.builtMaterial ?
-        PigsGame.cardImages.scoredHouse : PigsGame.cardImages.house;
+      image.src = PigsGame.cardImages[houseArtKey(house)];
       image.alt = "";
       image.setAttribute("draggable", "false");
       face.appendChild(image);
@@ -1386,7 +1400,7 @@
       return { drawPile: true };
     }
     if (isInside(hit, tableSection)) {
-      return { houseId: activeHouseId };
+      return { houseId: activeHouseId, onTable: true };
     }
     return null;
   }
@@ -1476,6 +1490,10 @@
       drawPile.classList.add("is-drop-invalid");
       return;
     }
+    if (target.houseId && target.onTable && isPigHandDrag(dragState && dragState.cardIds)) {
+      board.classList.add(mustPlayWolf() ? "is-drop-invalid" : "is-drop-ready");
+      return;
+    }
     if (target.houseId) {
       houseNode = findAncestorWithAttribute(
         document.querySelector('[data-house-id="' + target.houseId + '"]'),
@@ -1500,7 +1518,7 @@
             return;
           }
         } else if (dragState && dragState.kind === "hand") {
-          if (dragState.cardIds.length === 1 && handCardType(dragState.cardIds[0]) === "pig") {
+          if (isPigHandDrag(dragState.cardIds)) {
             if (!targetHouse || !targetHouse.builtMaterial ||
                 !PigsGame.houseHasRoom(targetHouse) || mustPlayWolf()) {
               houseNode.classList.add("is-drop-invalid");
@@ -1831,6 +1849,8 @@
         }
       } else if (dragKind === "hand" && target.accessoryId) {
         applyCardPlay(cardIds, target.accessoryId);
+      } else if (dragKind === "hand" && target.onTable && isPigHandDrag(cardIds)) {
+        applyCardPlay(cardIds, null);
       } else if (dragKind === "hand") {
         applyCardPlay(cardIds, target.houseId || null);
       } else {
