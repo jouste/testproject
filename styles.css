@@ -902,7 +902,7 @@ body.is-dragging {
 
 .wolf-head {
   display: block;
-  width: 56px;
+  width: 112px;
   height: auto;
   pointer-events: none;
 }
